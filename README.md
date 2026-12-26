@@ -107,7 +107,14 @@ Medi includes several security-oriented mechanisms, including session protection
 
 ## License
 
-This project is licensed under the ISC License.
+Copyright © 2026 Ichsan. All rights reserved.
+
+Medi is proprietary software. The source code is publicly
+available for viewing purposes only.
+
+No permission is granted to copy, modify, redistribute,
+or use this software without prior written permission
+from the copyright holder.
 
 ---
 
