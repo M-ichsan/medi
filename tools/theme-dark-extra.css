@@ -1,0 +1,11 @@
+/* tambalan tema gelap untuk elemen yang tidak bisa lewat token (overlay rgba, kontrol, dll) */
+:root[data-theme="dark"] .mc,
+:root[data-theme="dark"] .mc-dialog,
+:root[data-theme="dark"] .mc-gif{ --mc-soft:#a0a0a0; }
+:root[data-theme="dark"] .em-pw summary{ background:rgba(255,255,255,.06); }
+:root[data-theme="dark"] .em-foot{ background:rgba(255,255,255,.04); }
+:root[data-theme="dark"] .row:hover{ background:rgba(255,255,255,.05); }
+:root[data-theme="dark"] .switch .knob{ background:var(--ms-ink,#ececec); }
+:root[data-theme="dark"] .switch input:checked ~ .knob{ background:var(--ms-white,#ffffff); }
+:root[data-theme="dark"] .nf-it.unread{ background:rgba(255,255,255,.07); }
+:root[data-theme="dark"] .nf-it.unread::before{ background:var(--ms-white,#ffffff); }
