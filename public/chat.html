@@ -1,0 +1,4121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<link rel="stylesheet" href="/avatar-frame.css">
+<link rel="stylesheet" href="/comments.css">
+<link rel="stylesheet" href="/link-preview.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - DM</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<script src="/medi-core.js"></script>
+<style>
+
+/* ================================================= */
+/* RESET & ROOT */
+/* ================================================= */
+
+*{ margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+    --bg: var(--ms-g-0b0b0b,#0b0b0b);
+    --panel: var(--ms-g-f4f4f4,#f4f4f4);
+    --panel2: #ebebeb;
+    --border: var(--ms-line,#111111);
+    --accent: var(--ms-c-22c55e,#22c55e);
+    --mine-bubble: linear-gradient(180deg,var(--ms-g-d9d9d9,#d9d9d9),var(--ms-g-bdbdbd,#bdbdbd));
+    --their-bubble: linear-gradient(180deg,var(--ms-white,#ffffff),var(--ms-g-ececec,#ececec));
+}
+
+/* ================================================= */
+/* BODY */
+/* ================================================= */
+
+body{
+    background: var(--bg);
+    background-image: radial-gradient(rgba(255,255,255,.16) 1px, transparent 1px);
+    background-size: 22px 22px;
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    color: var(--ms-ink,#111111);
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    image-rendering: pixelated;
+}
+
+/* scanlines overlay */
+body::before{
+    content:"";
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0px, rgba(255,255,255,.025) 1px, transparent 1px, transparent 3px);
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    z-index: 9999;
+}
+
+/* ================================================= */
+/* PANEL BASE */
+/* ================================================= */
+
+.panel{
+    position: relative;
+    background: linear-gradient(180deg, var(--ms-gbg-f8f8f8,#f8f8f8), var(--ms-gbg-e7e7e7,#e7e7e7));
+    border: 2px solid var(--ms-line,#111111);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.panel::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.03) 19px);
+    pointer-events: none;
+}
+
+/* ================================================= */
+/* MAIN SPLIT LAYOUT */
+/* ================================================= */
+
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: 12px;
+    gap: 10px;
+}
+
+/* ============================================== */
+/* TOP FRIENDS BAR */
+/* ============================================== */
+
+.friends-bar-wrap {
+    flex-shrink: 0;
+}
+
+.friends-bar-panel {
+    background: linear-gradient(180deg, var(--ms-gbg-f8f8f8,#f8f8f8), var(--ms-gbg-ebebeb,#ebebeb));
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Inner container */
+.friends-bar-inner {
+    padding: 10px 14px;
+    position: relative;
+    overflow: visible;
+}
+
+.friends-bar-inner::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.025) 19px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.friends-bar-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .36rem;
+    color: var(--ms-gt-888888,#888888);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.friends-bar-label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--ms-c-22c55e,#22c55e);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--ms-c-22c55e,#22c55e);
+    animation: pulse-dot 2s infinite;
+    flex-shrink: 0;
+}
+
+@keyframes pulse-dot {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:.6; transform:scale(1.3); }
+}
+
+/* Scroll container */
+.friends-bar-scroll {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    padding-top: 25px;
+    cursor: grab;
+    user-select: none;
+    -webkit-overflow-scrolling: touch;
+}
+.friends-bar-scroll::-webkit-scrollbar { display: none; }
+.friends-bar-scroll.grabbing { cursor: grabbing; }
+
+/* Single friend item — bubble slot di atas (flow normal, bukan absolute) */
+.friend-bar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform .15s;
+    position: relative; /* Wajib ada! Biar absolute-nya numpu di sini */
+    padding-top: 0;     /* Hapus padding 54px-nya atau set ke 0 */
+}
+.friend-bar-item:hover { transform: translateY(-2px); }
+
+.friend-bar-avatar-wrap {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+.friend-bar-avatar {
+    width: 54px;
+    height: 54px;
+    border: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(135deg, var(--ms-surface,#ffffff), var(--ms-gbg-777777,#777777), var(--ms-dark,#111111));
+    background-size: cover;
+    background-position: center;
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+    position: relative;
+    overflow: hidden;
+}
+
+.friend-bar-avatar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0px,rgba(255,255,255,.07) 1px,transparent 1px,transparent 3px);
+    pointer-events: none;
+}
+
+/* Green dot — online */
+.friend-online-dot {
+    position: absolute;
+    bottom: 1px; right: 1px;
+    width: 11px; height: 11px;
+    background: var(--ms-c-22c55e,#22c55e);
+    border: 2px solid var(--ms-gb-ebebeb,#ebebeb);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ms-shadow,#111111), 0 0 5px rgba(34,197,94,.6);
+}
+
+.friend-bar-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .3rem;
+    letter-spacing: .5px;
+    color: var(--ms-gt-444444,#444444);
+    max-width: 58px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+}
+
+/* ============================================== */
+/* SPLIT AREA: DM LIST (left) + CHAT (right)       */
+/* ============================================== */
+
+.split-area {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* ============================================== */
+/* DM LIST PANEL — LEFT SIDE                      */
+/* ============================================== */
+
+.dm-list-panel {
+    width: 350px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--ms-gbg-f6f6f6,#f6f6f6), var(--ms-gbg-e8e8e8,#e8e8e8));
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 5px 5px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    overflow: hidden;
+    position: relative;
+}
+
+.dm-list-panel::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.025) 19px);
+    pointer-events:none;
+    z-index:0;
+}
+
+.dm-list-header {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .6rem;
+    letter-spacing: 2px;
+    padding: 12px 14px 10px;
+    border-bottom: 1px dashed var(--ms-gb-999999,#999999);
+    color: var(--ms-ink,#111111);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    background: var(--ms-gbg-ececec,#ececec);
+    position: relative;
+    z-index: 1;
+}
+
+.dm-list-header-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* My profile in DM panel — always at top */
+.my-profile-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(180deg, var(--ms-surface,#ffffff), var(--ms-gbg-f0f0f0,#f0f0f0));
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.my-profile-avatar-wrap {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.my-profile-avatar {
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-777777,#777777),var(--ms-dark,#111111));
+    background-size: cover;
+    background-position: center;
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+    position: relative;
+    overflow: hidden;
+}
+
+.my-profile-avatar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,rgba(255,255,255,.09) 0px,rgba(255,255,255,.09) 1px,transparent 1px,transparent 3px);
+    pointer-events: none;
+}
+
+/* Pencil edit button on my avatar */
+.my-avatar-pencil {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 16px;
+    height: 16px;
+    background: var(--ms-dark,#111111);
+    border: 1px solid var(--ms-gb-555555,#555555);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .55rem;
+    cursor: pointer;
+    color: var(--ms-on-dark,#ffffff);
+    z-index: 2;
+    transition: background .15s;
+}
+.my-avatar-pencil:hover { background: var(--ms-gbg-444444,#444444); }
+
+.my-profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.my-profile-name {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .55rem;
+    letter-spacing: 1px;
+    color: var(--ms-ink,#111111);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.my-profile-tag {
+    font-size: .85rem;
+    color: var(--ms-gt-666666,#666666);
+    margin-top: 1px;
+}
+
+/* Online dot on my profile */
+.my-online-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--ms-c-22c55e,#22c55e);
+    border-radius: 50%;
+    border: 1.5px solid var(--ms-white,#ffffff);
+    box-shadow: 0 0 0 1px var(--ms-shadow,#111111), 0 0 5px rgba(34,197,94,.5);
+    flex-shrink: 0;
+}
+
+/* DM conversation list */
+.dm-conv-list {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    z-index: 1;
+}
+
+.dm-conv-list::-webkit-scrollbar { width: 5px; }
+.dm-conv-list::-webkit-scrollbar-thumb { background: var(--ms-gbg-bbbbbb,#bbbbbb); }
+.dm-conv-list::-webkit-scrollbar-track { background: var(--ms-gbg-eeeeee,#eeeeee); }
+
+/* Single DM item */
+.dm-conv-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--ms-gb-dddddd,#dddddd);
+    cursor: pointer;
+    transition: background .12s;
+    position: relative;
+}
+
+.dm-conv-item:hover {
+    background: rgba(0,0,0,.04);
+}
+
+.dm-conv-item.active {
+    background: var(--ms-dark,#111111) !important;
+    color: var(--ms-on-dark,#ffffff);
+}
+.dm-conv-item.active .dm-conv-name,
+.dm-conv-item.active .dm-conv-preview { color: var(--ms-on-dark,#ffffff) !important; }
+.dm-conv-item.active .dm-conv-time { color: var(--ms-gt-aaaaaa,#aaaaaa) !important; }
+
+.dm-conv-avatar-wrap {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+}
+
+.dm-conv-avatar {
+    width: 38px;
+    height: 38px;
+    border: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-777777,#777777),var(--ms-dark,#111111));
+    background-size: cover;
+    background-position: center;
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+    overflow: hidden;
+    position: relative;
+}
+
+.dm-conv-avatar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0px,rgba(255,255,255,.07) 1px,transparent 1px,transparent 3px);
+    pointer-events: none;
+}
+
+.dm-conv-online-dot {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 10px; height: 10px;
+    background: var(--ms-c-22c55e,#22c55e);
+    border: 2px solid var(--ms-gb-ebebeb,#ebebeb);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ms-shadow,#111111);
+}
+
+.dm-conv-info { flex: 1; min-width: 0; }
+
+.dm-conv-name {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .48rem;
+    letter-spacing: 1px;
+    color: var(--ms-ink,#111111);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dm-conv-preview {
+    font-size: .85rem;
+    color: var(--ms-gt-777777,#777777);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+    line-height: 1.1;
+}
+
+.dm-conv-time {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .32rem;
+    color: var(--ms-gt-aaaaaa,#aaaaaa);
+    flex-shrink: 0;
+    letter-spacing: .5px;
+}
+
+/* Unread badge */
+.dm-unread-badge {
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .45rem;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--ms-white,#ffffff);
+    flex-shrink: 0;
+    animation: mb-flash 4.5s ease-in-out infinite;
+}
+
+@keyframes dm-pulse {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.18); }
+}
+
+/* New DM input */
+.dm-new-section {
+    border-top: 2px dashed var(--ms-gb-bbbbbb,#bbbbbb);
+    padding: 10px 14px;
+    background: var(--ms-gbg-e8e8e8,#e8e8e8);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.dm-new-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .36rem;
+    letter-spacing: 2px;
+    color: var(--ms-gt-777777,#777777);
+    margin-bottom: 7px;
+}
+
+.dm-new-input-wrap {
+    display: flex;
+    gap: 6px;
+}
+
+#dm-new-input {
+    flex: 1;
+    background: var(--ms-surface,#ffffff);
+    border: 1.5px solid var(--ms-line,#111111);
+    padding: 7px 9px;
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: 1rem;
+    color: var(--ms-ink,#111111);
+    outline: none;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+#dm-new-go {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .4rem;
+    padding: 7px 10px;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 1px;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    transition: opacity .15s;
+}
+#dm-new-go:hover { opacity: .8; }
+
+/* Empty DM list */
+.dm-empty {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .42rem;
+    color: var(--ms-gt-bbbbbb,#bbbbbb);
+    letter-spacing: 2px;
+    text-align: center;
+    padding: 30px 14px;
+}
+
+/* ============================================== */
+/* CHAT AREA — RIGHT SIDE                         */
+/* ============================================== */
+
+.chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+    gap: 8px;
+}
+
+/* Chat header */
+.chat-header-panel {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--ms-gbg-f8f8f8,#f8f8f8), var(--ms-gbg-e8e8e8,#e8e8e8));
+    border: 2px solid var(--ms-line,#111111);
+    padding: 12px 16px;
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+
+.chat-header-panel::before{
+    content: "COMMUNICATION_NODE";
+    position: absolute;
+    top: 8px; right: 14px;
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .38rem;
+    color: var(--ms-gt-aaaaaa,#aaaaaa);
+    letter-spacing: 2px;
+}
+
+.chat-header-panel::after{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.025) 19px);
+    pointer-events: none;
+}
+
+.chat-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 1;
+}
+
+.chat-avatar {
+    width: 44px; height: 44px;
+    border: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-777777,#777777),var(--ms-dark,#111111));
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+}
+
+.chat-avatar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0px,rgba(255,255,255,.08) 1px,transparent 1px,transparent 3px);
+}
+
+.chat-username {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .7rem;
+    letter-spacing: 2px;
+    color: var(--ms-ink,#111111);
+}
+
+.chat-status {
+    font-size: .88rem;
+    color: var(--ms-gt-666666,#666666);
+    margin-top: 2px;
+}
+
+.back-btn {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .48rem;
+    padding: 8px 12px;
+    background: linear-gradient(180deg,var(--ms-dark,#111111),var(--ms-gbg-2d2d2d,#2d2d2d));
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 2px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+    transition: transform .15s ease, opacity .15s ease;
+    z-index: 1;
+    white-space: nowrap;
+}
+.back-btn:hover { transform: translate(2px,2px); opacity: .88; }
+
+/* Messages container */
+.messages-outer {
+    flex: 1;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--ms-gbg-f6f6f6,#f6f6f6), var(--ms-gbg-eeeeee,#eeeeee));
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.messages-outer::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.025) 19px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.messages-channel-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .4rem;
+    color: var(--ms-gt-999999,#999999);
+    letter-spacing: 2px;
+    border-bottom: 1px dashed var(--ms-gb-cccccc,#cccccc);
+    padding: 8px 14px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.messages-box {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 12px 14px 16px;
+    position: relative;
+    z-index: 1;
+    overflow-anchor: auto;
+}
+
+.messages-box::-webkit-scrollbar { width: 6px; }
+.messages-box::-webkit-scrollbar-thumb { background: var(--ms-gbg-bbbbbb,#bbbbbb); }
+.messages-box::-webkit-scrollbar-track { background: var(--ms-gbg-e8e8e8,#e8e8e8); }
+
+/* ================================================= */
+/* MESSAGE ROWS & BUBBLES */
+/* ================================================= */
+
+.msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    animation: msgAppear .22s ease;
+    overflow: visible;
+}
+
+.msg-row.mine {
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+}
+
+@keyframes msgAppear {
+    from { opacity:0; transform:translateY(8px) scale(.97); }
+    to   { opacity:1; transform:translateY(0)   scale(1);   }
+}
+
+.msg-avatar {
+    width: 30px; height: 30px;
+    border: 2px solid var(--ms-line,#111111);
+    background: linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-888888,#888888),var(--ms-dark,#111111));
+    background-size: cover;
+    background-position: center;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+}
+
+.msg-content-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 62%;
+    overflow: visible;
+}
+
+.msg-row.mine .msg-content-wrap { align-items: flex-end; }
+
+.msg-bubble {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 9px 13px;
+    background: var(--their-bubble);
+    color: var(--ms-ink,#111111);
+    border: 2px solid var(--ms-line,#111111);
+    font-size: 1.1rem;
+    line-height: 1.3;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    text-align: left;
+    position: relative;
+    clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+    box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+    transition: transform .15s ease;
+    cursor: default;
+}
+
+.msg-row.mine .msg-bubble {
+    background: var(--mine-bubble);
+}
+
+.msg-bubble:hover { transform: translateY(-1px); }
+
+/* Image bubble */
+.msg-img-bubble {
+    max-width: 220px;
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+    cursor: pointer;
+    display: block;
+    overflow: hidden;
+    transition: transform .15s;
+}
+.msg-img-bubble:hover { transform: translateY(-2px); }
+.msg-img-bubble img {
+    width: 100%;
+    height: auto;
+    display: block;
+    max-height: 260px;
+    object-fit: cover;
+}
+
+.msg-time {
+    margin-top: 4px;
+    font-size: .52rem;
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    letter-spacing: 1px;
+    color: var(--ms-gt-888888,#888888);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.msg-status { font-size: .65rem; line-height: 1; }
+.msg-status.sent      { color: var(--ms-gt-aaaaaa,#aaaaaa); }
+.msg-status.delivered { color: var(--ms-gt-666666,#666666); }
+.msg-status.read      { color: #1a8cff; }
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    color: var(--ms-gt-aaaaaa,#aaaaaa);
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .55rem;
+    letter-spacing: 3px;
+    margin: auto;
+}
+
+/* Typing indicator */
+.typing-indicator {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 14px 6px;
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .4rem;
+    color: var(--ms-gt-888888,#888888);
+    letter-spacing: 1px;
+    flex-shrink: 0;
+    z-index: 1;
+    position: relative;
+}
+
+.typing-dots { display: flex; gap: 3px; }
+.typing-dots span {
+    width: 5px; height: 5px;
+    background: var(--ms-gbg-888888,#888888);
+    border-radius: 50%;
+    animation: typingBounce .8s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+
+@keyframes typingBounce {
+    0%,80%,100% { transform: translateY(0); }
+    40%          { transform: translateY(-5px); }
+}
+
+/* ================================================= */
+/* INPUT ROW */
+/* ================================================= */
+
+.input-panel {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--ms-gbg-f8f8f8,#f8f8f8), var(--ms-gbg-e8e8e8,#e8e8e8));
+    border: 2px solid var(--ms-line,#111111);
+    padding: 10px 12px;
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px));
+    position: relative;
+    overflow: hidden;
+}
+
+.input-panel::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0px,transparent 18px,rgba(0,0,0,.025) 19px);
+    pointer-events:none;
+}
+
+.chat-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+}
+
+/* Image upload button (IG-style paperclip/photo icon) */
+.upload-img-btn {
+    width: 42px; height: 42px;
+    background: linear-gradient(180deg,var(--ms-surface,#ffffff),var(--ms-gbg-dddddd,#dddddd));
+    border: 2px solid var(--ms-line,#111111);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .95rem;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+    flex-shrink: 0;
+    transition: transform .15s, background .15s;
+}
+.upload-img-btn:hover {
+    transform: translate(1px,1px);
+    background: linear-gradient(180deg,var(--ms-gbg-ececec,#ececec),var(--ms-gbg-cccccc,#cccccc));
+}
+
+#img-file-input { display: none; }
+
+/* GIF / gambar dari link di bubble chat */
+.msg-gif-bubble { position: relative; max-width: 240px; min-width: 130px; min-height: 90px; background: var(--ms-dark,#111111); }
+.msg-gif-bubble img { object-fit: contain; max-height: 260px; min-height: 90px; background: var(--ms-dark,#111111); }
+.msg-gif-bubble:hover .mc-mrep, .msg-gif-bubble:focus-within .mc-mrep { opacity: 1; }
+.gif-btn { font-family: var(--ms-font-display,'Orbitron',sans-serif); font-size: .55rem; letter-spacing: 1px; font-weight: 700; color: var(--ms-line,#111111); }
+
+/* Text input */
+.chat-input-row input[type=text] {
+    flex: 1;
+    background: linear-gradient(180deg,var(--ms-surface,#ffffff),var(--ms-gbg-ececec,#ececec));
+    border: 2px solid var(--ms-line,#111111);
+    padding: 11px 16px;
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: 1.25rem;
+    outline: none;
+    color: var(--ms-ink,#111111);
+    clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111), inset 0 0 0 1px var(--ms-white,#ffffff);
+    transition: transform .15s, box-shadow .15s;
+}
+.chat-input-row input[type=text]:focus {
+    transform: translate(2px,2px);
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111), inset 0 0 0 1px var(--ms-white,#ffffff);
+}
+.chat-input-row input[type=text]::placeholder { color: var(--ms-gt-999999,#999999); letter-spacing: 1px; }
+
+.send-btn {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .52rem;
+    padding: 12px 18px;
+    background: linear-gradient(180deg,var(--ms-dark,#111111),var(--ms-gbg-2a2a2a,#2a2a2a));
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    transition: transform .15s, opacity .15s;
+}
+.send-btn:hover { transform: translate(2px,2px); opacity: .9; }
+
+/* ================================================= */
+/* IMAGE PREVIEW (IG-style — before sending)         */
+/* ================================================= */
+
+.img-preview-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0 4px;
+    position: relative;
+    z-index: 1;
+}
+
+.img-preview-thumb {
+    width: 58px; height: 58px;
+    object-fit: cover;
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+    flex-shrink: 0;
+}
+
+.img-preview-remove {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .38rem;
+    padding: 4px 8px;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 1px;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+
+.img-preview-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .38rem;
+    color: var(--ms-gt-777777,#777777);
+    letter-spacing: 1px;
+}
+
+/* ================================================= */
+/* IMAGE LIGHTBOX */
+/* ================================================= */
+
+#img-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.9);
+    z-index: 99999;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+}
+#img-lightbox.open { display: flex; }
+#img-lightbox img {
+    max-width: 92vw;
+    max-height: 88vh;
+    object-fit: contain;
+    border: 2px solid var(--ms-gb-333333,#333333);
+}
+#img-lightbox-close {
+    position: absolute;
+    top: 16px; right: 20px;
+    color: var(--ms-on-dark,#ffffff);
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .5rem;
+    cursor: pointer;
+    padding: 6px 10px;
+    border: 1.5px solid var(--ms-gb-555555,#555555);
+    letter-spacing: 2px;
+    transition: background .15s;
+}
+#img-lightbox-close:hover { background: rgba(255,255,255,.1); }
+
+/* ================================================= */
+/* NO CHAT SELECTED PLACEHOLDER */
+/* ================================================= */
+
+.no-chat-placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: linear-gradient(180deg,var(--ms-gbg-f6f6f6,#f6f6f6),var(--ms-gbg-eeeeee,#eeeeee));
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.no-chat-placeholder::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(90deg,transparent 0px,transparent 18px,rgba(0,0,0,.025) 19px);
+    pointer-events:none;
+}
+
+.conv-menu-item .mi{margin-right:8px}
+.no-chat-icon {
+    font-size: 2.5rem;
+    opacity: .2;
+}
+
+.no-chat-text {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .58rem;
+    color: var(--ms-gt-aaaaaa,#aaaaaa);
+    letter-spacing: 3px;
+    text-align: center;
+    line-height: 1.8;
+}
+
+/* ================================================= */
+/* MOBILE RESPONSIVE */
+/* ================================================= */
+
+@media(max-width: 700px) {
+
+    .app-shell { padding: 0; gap: 0; }
+
+    .friends-bar-wrap { 
+        padding: 8px 10px 0;
+        flex-shrink: 0; 
+    }
+
+    .friends-bar-panel {
+        clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+        box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+        padding: 8px 12px;
+    }
+
+    .split-area {
+        flex-direction: column;
+        gap: 0;
+        padding: 8px 10px;
+        padding-bottom: 0;
+    }
+
+    /* On mobile: DM list is hidden when chat is active */
+    .dm-list-panel {
+        width: 100%;
+        max-height: none; flex: 1; min-height: 0;
+        clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+        box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+        margin-bottom: 8px;
+    }
+
+    .dm-list-panel.mobile-hidden { display: none; }
+
+    /* Chat area only shows on mobile when a chat is active */
+    .chat-area {
+        gap: 6px;
+        flex: 1;
+    }
+
+    .chat-header-panel {
+        clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+        box-shadow: 3px 3px 0 var(--ms-shadow,#111111);
+        padding: 10px 12px;
+    }
+
+    .chat-header-panel::before { display:none; }
+
+    .chat-avatar { width: 36px; height: 36px; }
+    .chat-username { font-size: .6rem; }
+    .chat-status { font-size: .75rem; }
+    .back-btn { font-size: .45rem; padding: 7px 10px; }
+
+    .messages-outer {
+        clip-path: none;
+        border-radius: 0;
+    }
+
+    .messages-box { padding: 10px; gap: 10px; }
+
+    .msg-content-wrap { max-width: 72%; }
+    .msg-bubble { font-size: 1rem; }
+
+    .input-panel {
+        clip-path: none;
+        box-shadow: 0 -3px 0 var(--ms-shadow,#111111);
+        border-bottom: none;
+        border-left: none;
+        border-right: none;
+        margin: 0 -10px;
+        padding: 8px 10px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .send-btn { font-size: .48rem; padding: 10px 14px; }
+
+    .chat-input-row input[type=text] { font-size: max(1rem,16px); }
+
+    .no-chat-placeholder { clip-path: none; display: none !important; }
+
+    /* On mobile, chat-area only visible when a chat is open */
+    .chat-area { display: none; }
+    .chat-area.mobile-chat-active {
+        display: flex !important;
+        flex: 1;
+        min-height: 0;
+        height: auto;
+    }
+}
+
+.back-btn-desktop { display: inline; }
+.back-btn-mobile  { display: none; }
+
+@media(max-width: 700px) {
+    .back-btn-desktop { display: none; }
+    .back-btn-mobile  { display: inline; }
+}
+
+/* ================================================= */
+/* DM SEARCH BAR */
+/* ================================================= */
+
+.dm-search-wrap {
+    padding: 8px 12px;
+    border-bottom: 1px dashed var(--ms-gb-cccccc,#cccccc);
+    background: var(--ms-gbg-f0f0f0,#f0f0f0);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 1;
+}
+
+#dm-search-input {
+    width: 100%;
+    background: var(--ms-surface,#ffffff);
+    border: 1.5px solid var(--ms-gb-bbbbbb,#bbbbbb);
+    padding: 7px 10px;
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: 1rem;
+    color: var(--ms-ink,#111111);
+    outline: none;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    transition: border-color .15s;
+    letter-spacing: .5px;
+}
+#dm-search-input:focus { border-color: var(--ms-line,#111111); }
+#dm-search-input::placeholder { color: var(--ms-gt-bbbbbb,#bbbbbb); }
+
+/* ================================================= */
+/* BBC BUBBLES in friends bar */
+/* ================================================= */
+
+.bbc-speech-bubble {
+   position: absolute;
+    top: -20px;          /* Nempel di batas atas container */
+    left: 50%;       /* Bawa ke tengah ... */
+    transform: translateX(-50%); /* ... agar posisinya center-aligned sempurna */
+    z-index: 10;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: .78rem;
+    padding: 4px 6px;
+    width: 100%;     /* Atau max-width: 90% biar ada jarak tepi sedikit */
+    height: auto;    
+    word-wrap: break-word;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    text-align: center;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+    pointer-events: auto;
+    line-height: 1.15;
+    z-index: 20;
+    /* tumbuh ke atas, tapi dibatasi padding-top slot 54px di parent */
+    max-height: 52px;
+    overflow: hidden;
+}
+
+/* My BBC item — static dashed ring, no spin */
+/* ================================================= */
+/* Y2K RING */
+/* ================================================= */
+
+.my-bbc-ring{
+
+    position:absolute;
+
+    inset: 0px;
+
+    pointer-events:none;
+
+    overflow:hidden;
+
+    border:
+    0.5px solid var(--ms-line,#111111);
+
+    background:
+    linear-gradient(
+    135deg,
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-bdbdbd,#bdbdbd),
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-7a7a7a,#7a7a7a),
+    var(--ms-gbg-f5f5f5,#f5f5f5));
+
+    background-size:
+    240% 240%;
+
+    animation:
+    mercuryShift 6s linear infinite;
+
+
+    /* MAGIC CUTOUT */
+
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+
+    -webkit-mask-composite:xor;
+
+    mask-composite:exclude;
+
+    padding:3px;
+
+    box-shadow:
+    0 0 8px rgba(255,255,255,.18);
+}
+
+/* y2k scan texture */
+
+.my-bbc-ring::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 14px,
+    rgba(255,255,255,.12) 15px);
+
+    opacity:.45;
+}
+
+/* ================================================= */
+/* ANIM */
+/* ================================================= */
+
+@keyframes mercuryShift{
+
+    0%{
+
+        background-position:
+        0% 50%;
+    }
+
+    100%{
+
+        background-position:
+        240% 50%;
+    }
+}
+
+@keyframes bbcRingPulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: .4; }
+}
+
+/* ================================================= */
+/* REACT & REPLY FEATURES                            */
+/* ================================================= */
+
+/* ── per-bubble action row (reply btn always visible) ── */
+.msg-action-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.msg-row.mine .msg-action-row { justify-content: flex-end; }
+
+/* Reply icon button — always visible */
+.msg-reply-btn {
+    width: 26px;
+    height: 26px;
+    background: var(--ms-surface,#ffffff);
+    border: 1.5px solid var(--ms-gb-cccccc,#cccccc);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+    box-shadow: 1px 1px 0 var(--ms-g-bbbbbb,#bbbbbb);
+    flex-shrink: 0;
+    transition: background .12s, border-color .12s;
+}
+.msg-reply-btn:hover,
+.msg-reply-btn:active { background: var(--ms-dark,#111111); border-color: var(--ms-line,#111111); }
+.msg-reply-btn:hover svg path,
+.msg-reply-btn:active svg path { stroke: var(--ms-white,#ffffff); }
+.msg-reply-btn svg { width: 13px; height: 13px; pointer-events: none; }
+
+/* React wrap + picker — same pattern as home.html */
+.msg-react-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.msg-react-btn {
+    width: 26px;
+    height: 26px;
+    background: var(--ms-surface,#ffffff);
+    border: 1.5px solid var(--ms-gb-cccccc,#cccccc);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+    box-shadow: 1px 1px 0 var(--ms-g-bbbbbb,#bbbbbb);
+    flex-shrink: 0;
+    transition: background .12s, border-color .12s;
+    padding: 0;
+    overflow: visible;
+}
+.msg-react-btn:hover { background: var(--ms-gbg-f0f0f0,#f0f0f0); border-color: var(--ms-gb-999999,#999999); }
+.msg-react-btn img { width: 16px; height: 16px; image-rendering: pixelated; pointer-events: none; }
+
+/* Emoji picker popup */
+.react-picker {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    background: var(--ms-surface,#ffffff);
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+    padding: 6px 8px;
+    gap: 2px;
+    z-index: 600;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    white-space: nowrap;
+    flex-direction: row;
+    align-items: center;
+}
+
+.msg-row.mine .react-picker { left: auto; right: 0; }
+.react-picker.open { display: flex; }
+
+.react-option {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 3px;
+    transition: transform .15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 2px;
+}
+.react-option:hover { transform: scale(1.35) translateY(-4px); }
+.react-option img {
+    width: 26px;
+    height: 26px;
+    image-rendering: pixelated;
+    object-fit: contain;
+    pointer-events: none;
+}
+.react-option.active { background: var(--ms-dark,#111111); border-radius: 3px; }
+
+/* ── BUBBLE WRAP: relative container so chips can overlay corner ── */
+.msg-bubble-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+    overflow: visible;
+}
+.msg-row.mine .msg-bubble-wrap { align-items: flex-end; }
+
+/* Outer wrapper */
+.msg-bubble-outer {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 100%;
+}
+.msg-row.mine .msg-bubble-outer { align-items: flex-start; }
+
+/* ── REACTION CHIPS — absolute, top corner of bubble ── */
+.msg-reactions-overlay {
+    display: none;
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    flex-wrap: nowrap;
+    gap: 2px;
+    pointer-events: auto;
+    align-items: center;
+    z-index: 10;
+}
+/* Mine = top left */
+.msg-row.mine .msg-reactions-overlay {
+    right: auto;
+    left: -6px;
+}
+.msg-reactions-overlay:not(:empty) { display: flex; }
+.msg-reactions-overlay:empty { display: none; }
+
+/* Pill style — no card, just hugs bubble corner */
+.msg-reaction-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    background: rgba(255,255,255,0.92);
+    border: 1.5px solid var(--ms-gb-dddddd,#dddddd);
+    padding: 1px 4px 1px 2px;
+    cursor: pointer;
+    border-radius: 9px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+    line-height: 1;
+    transition: transform .12s, background .12s;
+}
+.msg-reaction-chip:hover { transform: scale(1.15); background: var(--ms-gbg-f0f0f0,#f0f0f0); }
+.msg-reaction-chip.mine { background: var(--ms-dark,#111111); border-color: var(--ms-gb-333333,#333333); }
+.msg-reaction-chip.mine .react-count { color: var(--ms-on-dark,#ffffff); }
+.msg-reaction-chip img { width: 13px; height: 13px; image-rendering: pixelated; pointer-events: none; }
+.msg-reaction-chip .react-count {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .22rem;
+    letter-spacing: .3px;
+    color: var(--ms-gt-444444,#444444);
+    min-width: 6px;
+}
+
+/* ── REPLY PREVIEW inside bubble ── */
+.msg-reply-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: rgba(0,0,0,.08);
+    border-left: 3px solid var(--ms-gb-666666,#666666);
+    padding: 5px 8px 4px;
+    margin-bottom: 6px;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+    max-width: 100%;
+    cursor: pointer;
+    transition: background .12s;
+}
+.msg-reply-preview:hover { background: rgba(0,0,0,.13); }
+.msg-row.mine .msg-reply-preview { border-left-color: var(--ms-gb-888888,#888888); }
+
+.msg-reply-preview-from {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .28rem;
+    letter-spacing: 1px;
+    color: var(--ms-gt-444444,#444444);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.msg-reply-preview-from::before {
+    content: "";
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-left: 2px solid var(--ms-gb-555555,#555555);
+    border-bottom: 2px solid var(--ms-gb-555555,#555555);
+    transform: rotate(-45deg) translate(2px, 1px);
+    flex-shrink: 0;
+}
+
+.msg-reply-preview-text {
+    font-size: .9rem;
+    color: var(--ms-gt-555555,#555555);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+    line-height: 1.2;
+}
+
+/* ── REPLY BAR above input ── */
+#reply-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    background: var(--ms-gbg-e4e4e4,#e4e4e4);
+    border: 1.5px solid var(--ms-gb-bbbbbb,#bbbbbb);
+    border-bottom: none;
+    margin: 0 0 -2px;
+    clip-path: polygon(8px 0,100% 0,100% 100%,0 100%,0 8px);
+    position: relative;
+    z-index: 1;
+    animation: replySlide .15s ease;
+}
+@keyframes replySlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+#reply-bar.open { display: flex; }
+
+.reply-bar-stripe {
+    width: 3px;
+    align-self: stretch;
+    background: var(--ms-dark,#111111);
+    flex-shrink: 0;
+    border-radius: 1px;
+}
+
+.reply-bar-info { flex: 1; min-width: 0; }
+
+.reply-bar-from {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .3rem;
+    letter-spacing: 1px;
+    color: var(--ms-gt-222222,#222222);
+    margin-bottom: 2px;
+}
+
+.reply-bar-text {
+    font-size: .9rem;
+    color: var(--ms-gt-555555,#555555);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reply-bar-close {
+    width: 24px; height: 24px;
+    background: transparent;
+    border: 1.5px solid var(--ms-gb-bbbbbb,#bbbbbb);
+    cursor: pointer;
+    color: var(--ms-gt-777777,#777777);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem;
+    clip-path: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+    flex-shrink: 0;
+    transition: background .12s;
+}
+.reply-bar-close:hover,
+.reply-bar-close:active { background: var(--ms-dark,#111111); color: var(--ms-on-dark,#ffffff); border-color: var(--ms-line,#111111); }
+
+/* ================================================= */
+/* SEARCH MESSAGES BAR                               */
+/* ================================================= */
+
+#msg-search-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--ms-gbg-e8e8e8,#e8e8e8);
+    border-bottom: 1px dashed var(--ms-gb-bbbbbb,#bbbbbb);
+    flex-shrink: 0;
+    position: relative;
+    z-index: 2;
+    animation: replySlide .15s ease;
+}
+#msg-search-bar.open { display: flex; }
+
+#msg-search-input {
+    flex: 1;
+    background: var(--ms-surface,#ffffff);
+    border: 1.5px solid var(--ms-line,#111111);
+    padding: 7px 11px;
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: 1.05rem;
+    color: var(--ms-ink,#111111);
+    outline: none;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    letter-spacing: .5px;
+}
+#msg-search-input::placeholder { color: var(--ms-gt-aaaaaa,#aaaaaa); }
+
+.search-close-btn {
+    width: 28px; height: 28px;
+    background: var(--ms-dark,#111111);
+    border: none;
+    cursor: pointer;
+    color: var(--ms-on-dark,#ffffff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem;
+    clip-path: polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+    flex-shrink: 0;
+}
+
+#msg-search-results {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .32rem;
+    color: var(--ms-gt-888888,#888888);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.msg-row.search-highlight .msg-bubble {
+    outline: 2px solid var(--ms-line,#111111);
+    outline-offset: 2px;
+    animation: searchPulse .4s ease;
+}
+@keyframes searchPulse {
+    0%   { outline-color: var(--ms-c-22c55e,#22c55e); }
+    100% { outline-color: var(--ms-line,#111111); }
+}
+
+.search-toggle-btn {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .38rem;
+    padding: 7px 10px;
+    background: linear-gradient(180deg,var(--ms-gbg-f8f8f8,#f8f8f8),var(--ms-gbg-e0e0e0,#e0e0e0));
+    color: var(--ms-ink,#111111);
+    border: 1.5px solid var(--ms-line,#111111);
+    cursor: pointer;
+    letter-spacing: 1px;
+    clip-path: polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+    box-shadow: 2px 2px 0 var(--ms-shadow,#111111);
+    transition: transform .12s, opacity .12s;
+    z-index: 1;
+    white-space: nowrap;
+}
+.search-toggle-btn:hover { transform: translate(1px,1px); opacity: .85; }
+
+/* ================================================= */
+/* UNSEND CONFIRM POPUP                              */
+/* ================================================= */
+
+#unsend-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 99998;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+}
+#unsend-modal.open { display: flex; }
+
+.unsend-box {
+    background: var(--ms-gbg-f4f4f4,#f4f4f4);
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 6px 6px 0 var(--ms-shadow,#111111);
+    padding: 20px 24px;
+    width: min(320px, 88vw);
+    clip-path: polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+}
+
+.unsend-title {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .55rem;
+    letter-spacing: 2px;
+    color: var(--ms-ink,#111111);
+    border-bottom: 1px dashed var(--ms-gb-cccccc,#cccccc);
+    padding-bottom: 10px;
+}
+
+.unsend-preview {
+    font-size: .95rem;
+    color: var(--ms-gt-555555,#555555);
+    background: var(--ms-gbg-ebebeb,#ebebeb);
+    border: 1px solid var(--ms-gb-dddddd,#dddddd);
+    padding: 8px 10px;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.unsend-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.unsend-cancel {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .4rem;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1.5px solid var(--ms-gb-bbbbbb,#bbbbbb);
+    cursor: pointer;
+    letter-spacing: 1px;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+    transition: background .12s;
+}
+.unsend-cancel:hover { background: var(--ms-gbg-eeeeee,#eeeeee); }
+
+.unsend-confirm {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .4rem;
+    padding: 8px 14px;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    cursor: pointer;
+    letter-spacing: 1px;
+    clip-path: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+    transition: opacity .12s;
+}
+.unsend-confirm:hover { opacity: .8; }
+
+/* ================================================= */
+/* SWIPE TO REPLY                                    */
+/* ================================================= */
+
+.msg-content-wrap {
+    transition: transform .18s ease;
+    will-change: transform;
+}
+.msg-content-wrap.swiping { transition: none; }
+
+.swipe-reply-hint {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%) scale(.7);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s, transform .15s;
+    font-size: 1rem;
+    z-index: 0;
+}
+.msg-row:not(.mine) .swipe-reply-hint { right: -28px; }
+.msg-row.mine .swipe-reply-hint { left: -28px; }
+.msg-row.swipe-ready .swipe-reply-hint {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+}
+
+
+/* ================================================= */
+/* FASE 4 — LAYOUT, BBC, GRUP, KARTU, MENU            */
+/* ================================================= */
+
+/* ---- strip BBC: lebih besar & jelas ---- */
+.friends-bar-inner { padding: 14px 18px 12px; }
+.bbc-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; position:relative; z-index:1; flex-wrap:wrap; }
+.bbc-head-title { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.72rem; letter-spacing:2px; color:var(--ms-ink,#111111); display:flex; align-items:center; gap:8px; }
+.bbc-head-title::before { content:""; width:9px; height:9px; background:var(--ms-c-22c55e,#22c55e); border-radius:50%; box-shadow:0 0 8px var(--ms-c-22c55e,#22c55e); animation:pulse-dot 2s infinite; flex-shrink:0; }
+.bbc-head-sub { font-size:1.05rem; color:var(--ms-gt-666666,#666666); line-height:1; margin-top:3px; letter-spacing:.3px; }
+.bbc-post-btn { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.5rem; padding:9px 14px; background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); border:none; cursor:pointer; letter-spacing:1.5px; white-space:nowrap; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.bbc-post-btn:hover { opacity:.85; }
+.friends-bar-scroll { gap:14px; padding-top:4px; padding-bottom:8px; align-items:stretch; }
+.friend-bar-item { gap:5px; }
+.friend-bar-avatar-wrap, .friend-bar-avatar { width:62px; height:62px; }
+.friend-bar-label { font-size:.42rem; max-width:76px; }
+
+.bbc-card { display:flex; align-items:center; gap:12px; flex-shrink:0; width:min(300px,80vw); padding:12px 14px; background:var(--ms-surface,#ffffff); border:2px solid var(--ms-line,#111111); box-shadow:4px 4px 0 var(--ms-shadow,#111111); cursor:pointer; position:relative; transition:transform .12s; clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
+.bbc-card:hover { transform:translateY(-2px); }
+.bbc-card .friend-bar-avatar-wrap { flex-shrink:0; }
+.bbc-card-body { min-width:0; flex:1; }
+.bbc-card-name { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.48rem; letter-spacing:1px; color:var(--ms-ink,#111111); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bbc-card-text { font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.3rem; line-height:1.1; color:var(--ms-ink,#111111); margin-top:4px; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; overflow-wrap:anywhere; }
+.bbc-card-more { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.34rem; color:var(--ms-gt-888888,#888888); letter-spacing:1px; margin-top:5px; }
+.bbc-card.mine { background:var(--ms-dark,#111111); }
+.bbc-card.mine .bbc-card-name, .bbc-card.mine .bbc-card-text { color:var(--ms-on-dark,#ffffff); }
+.bbc-card.mine .bbc-card-more { color:var(--ms-gt-aaaaaa,#aaaaaa); }
+.bbc-card.empty { border-style:dashed; background:var(--ms-gbg-f3f3f3,#f3f3f3); }
+.bbc-card.empty .bbc-card-text { color:var(--ms-gt-777777,#777777); }
+.bbc-counter { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-777777,#777777); text-align:right; margin-top:6px; }
+.bbc-counter.warn { color:#d33; }
+
+/* tombol kembali ke Home sekarang di strip BBC (desktop); tombol back di header chat hanya untuk mobile */
+@media (min-width: 701px) { #back-to-list-btn { display: none; } }
+@media (max-width: 700px) { .bbc-home-btn { display: none; } }
+@media (min-width: 701px) { .bbc-write-btn { display: none; } }  /* desktop: tulis status lewat tombol BBC di daftar pesan / kartu sendiri */
+/* ---- Fase 4d: avatar di ATAS (sejajar bubble), klik profil, font seragam ---- */
+.msg-row.has-sender .msg-avatar { margin-top: 10px; }
+.msg-avatar[data-profile], .msg-sender[data-profile], .gm-av[data-profile], .gm-name[data-profile], .bbc-view-user[data-profile] { cursor:pointer; }
+.msg-avatar[data-profile]:hover { transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ms-shadow,#111111); }
+.msg-sender[data-profile]:hover, .gm-name[data-profile]:hover, .bbc-view-user[data-profile]:hover { text-decoration: underline; }
+.msg-sticker { display:block; margin-top:2px; }
+.msg-sticker img { width: 84px; height: 84px; object-fit: contain; display:block; filter: drop-shadow(2px 2px 0 rgba(0,0,0,.25)); pointer-events:none; }
+.msg-bubble-wrap > .msg-sticker:first-child { margin-top:0; }
+/* font status BBC = font chat (VT323 ukuran sama dengan bubble) */
+.bbc-head-sub { font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.1rem; font-weight:400; line-height:1.3; letter-spacing:0; }
+.bbc-card-text { font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.1rem; font-weight:400; line-height:1.3; letter-spacing:0; }
+#bbc-input, #bbc-view-text { font-family:var(--ms-font-mono,'VT323',monospace) !important; font-size:1.1rem !important; font-weight:400; line-height:1.3 !important; letter-spacing:0; }
+@media (min-width: 700px) { #bbc-input, #bbc-view-text { font-size:1.25rem !important; } }
+
+/* ---- layout: chat tidak terlalu lebar, daftar kontak lebih lebar ---- */
+.app-shell { max-width:1120px; width:100%; margin:0 auto; }
+.split-area { justify-content:flex-start; }
+.chat-area { max-width:none; }
+.messages-box { overflow-x:hidden; }
+
+/* ---- tombol 3 titik di daftar kontak ---- */
+.dm-more { flex-shrink:0; width:28px; height:32px; background:transparent; border:none; cursor:pointer; font-size:1.25rem; line-height:1; color:var(--ms-gt-555555,#555555); border-radius:4px; display:flex; align-items:center; justify-content:center; font-family:var(--ms-font-mono,'VT323',monospace); }
+.dm-more:hover { background:rgba(0,0,0,.1); color:var(--ms-ink,#111111); }
+.dm-conv-item.active .dm-more { color:var(--ms-gt-dddddd,#dddddd); }
+.dm-conv-item.active .dm-more:hover { background:rgba(255,255,255,.18); color:var(--ms-on-dark,#ffffff); }
+.dm-conv-avatar.group { display:flex; align-items:center; justify-content:center; font-size:1.2rem; background:linear-gradient(135deg,var(--ms-gbg-e6e6e6,#e6e6e6),var(--ms-gbg-9a9a9a,#9a9a9a)); }
+.dm-conv-name { font-size:.52rem; }
+.dm-conv-preview { font-size:.95rem; }
+.dm-group-btn { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.38rem; padding:5px 9px; background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); border:1.5px solid var(--ms-line,#111111); cursor:pointer; letter-spacing:1px; white-space:nowrap; clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+.dm-group-btn:hover { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+
+.conv-menu { position:fixed; z-index:100001; display:none; min-width:230px; background:var(--ms-gbg-f4f4f4,#f4f4f4); border:2px solid var(--ms-line,#111111); box-shadow:5px 5px 0 var(--ms-shadow,#111111); padding:4px; }
+.conv-menu.open { display:block; }
+.conv-menu-item { display:block; width:100%; text-align:left; background:transparent; border:none; padding:11px 12px; font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.2rem; color:var(--ms-ink,#111111); cursor:pointer; }
+.conv-menu-item:hover { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+.conv-menu-item.danger { color:var(--ms-c-cc0000,#cc0000); }
+.conv-menu-item.danger:hover { background:var(--ms-c-cc0000,#cc0000); color:var(--ms-on-dark,#ffffff); }
+
+/* ---- modal umum bertema Y2K ---- */
+.mx-overlay { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:100000; display:none; align-items:center; justify-content:center; backdrop-filter:blur(3px); padding:12px; }
+.mx-overlay.open { display:flex; }
+#group-modal { z-index:100010; }
+#confirm-modal { z-index:100020; }
+.mx-box { background:var(--ms-gbg-f4f4f4,#f4f4f4); border:2px solid var(--ms-line,#111111); box-shadow:8px 8px 0 var(--ms-shadow,#111111); padding:20px; width:min(440px,100%); max-height:90dvh; display:flex; flex-direction:column; clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); }
+.mx-title { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.6rem; letter-spacing:2px; border-bottom:1px dashed var(--ms-gb-999999,#999999); padding-bottom:10px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+.mx-x { background:transparent; border:none; cursor:pointer; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.9rem; color:var(--ms-ink,#111111); }
+.mx-body { font-size:1.25rem; line-height:1.15; color:var(--ms-gt-222222,#222222); overflow-y:auto; min-height:0; }
+.mx-actions { display:flex; gap:8px; margin-top:14px; flex-shrink:0; }
+.mx-btn { flex:1; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.5rem; padding:12px; background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); border:2px solid var(--ms-line,#111111); cursor:pointer; letter-spacing:1.5px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.mx-btn.primary { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+.mx-btn.danger { background:#d11; color:var(--ms-on-dark,#ffffff); border-color:#d11; }
+.mx-btn:disabled { opacity:.45; cursor:default; }
+.mx-input { width:100%; background:var(--ms-surface,#ffffff); border:2px solid var(--ms-line,#111111); padding:10px 12px; font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.3rem; color:var(--ms-ink,#111111); outline:none; }
+.mx-label { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:2px; color:var(--ms-gt-777777,#777777); margin:12px 0 6px; }
+.mx-err { color:var(--ms-c-cc0000,#cc0000); font-size:1.1rem; margin-top:8px; min-height:1.1em; }
+
+.gm-list { border:2px solid var(--ms-line,#111111); background:var(--ms-surface,#ffffff); overflow-y:auto; max-height:34dvh; min-height:90px; }
+.gm-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-bottom:1px solid var(--ms-gb-dddddd,#dddddd); cursor:pointer; user-select:none; }
+.gm-item:hover { background:var(--ms-gbg-f0f0f0,#f0f0f0); }
+.gm-item input { width:18px; height:18px; accent-color:var(--ms-line,#111111); flex-shrink:0; }
+.gm-av { width:30px; height:30px; border:2px solid var(--ms-line,#111111); background:var(--ms-gbg-bbbbbb,#bbbbbb) center/cover no-repeat; flex-shrink:0; }
+.gm-name { font-size:1.2rem; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gm-badge { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.34rem; letter-spacing:1px; background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); padding:3px 5px; }
+.gm-rm { background:transparent; border:1.5px solid var(--ms-c-cc0000,#cc0000); color:var(--ms-c-cc0000,#cc0000); cursor:pointer; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.36rem; padding:4px 7px; }
+.gm-rm:hover { background:var(--ms-c-cc0000,#cc0000); color:var(--ms-on-dark,#ffffff); }
+.gm-empty { padding:18px; text-align:center; color:var(--ms-gt-999999,#999999); font-size:1.1rem; }
+.gm-count { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-555555,#555555); margin-top:6px; }
+
+.chat-avatar.group { display:flex; align-items:center; justify-content:center; font-size:1.5rem; background:linear-gradient(135deg,var(--ms-gbg-e6e6e6,#e6e6e6),var(--ms-gbg-9a9a9a,#9a9a9a)); }
+.chat-header-left.clickable { cursor:pointer; }
+.chat-header-left.clickable:hover .chat-username { text-decoration:underline; }
+
+/* ---- bubble grup ---- */
+.msg-sender { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-666666,#666666); margin:0 0 3px 2px; }
+.msg-system { align-self:center; text-align:center; font-size:1.05rem; color:var(--ms-gt-666666,#666666); background:rgba(0,0,0,.06); padding:3px 12px; margin:2px 0; max-width:90%; border:1px dashed var(--ms-gb-bbbbbb,#bbbbbb); overflow-wrap:anywhere; }
+
+/* ---- kartu story / post di dalam chat ---- */
+.msg-ref { display:flex; gap:10px; align-items:stretch; width:270px; max-width:100%; background:var(--ms-surface,#ffffff); border:2px solid var(--ms-line,#111111); box-shadow:3px 3px 0 var(--ms-shadow,#111111); cursor:pointer; margin-bottom:5px; text-align:left; transition:transform .12s; overflow:hidden; }
+.msg-ref:hover { transform:translateY(-1px); }
+.msg-ref-thumb { width:64px; flex-shrink:0; background:var(--ms-gbg-222222,#222222); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.msg-ref.story .msg-ref-thumb { width:62px; height:110px; }
+.msg-ref.post .msg-ref-thumb { width:72px; min-height:72px; }
+.msg-ref-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.msg-ref-ph { font-size:1.6rem; color:var(--ms-on-dark,#ffffff); }
+.msg-ref-meta { padding:8px 10px 8px 0; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+.msg-ref-kind { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-ink,#111111); }
+.msg-ref-text { font-size:1.05rem; line-height:1.05; color:var(--ms-gt-444444,#444444); display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.msg-ref-open { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.34rem; letter-spacing:1px; color:var(--ms-gt-888888,#888888); }
+.msg-ref.expired { opacity:.85; }
+
+/* modal post */
+.pv-img { width:100%; max-height:46dvh; object-fit:contain; background:var(--ms-dark,#111111); display:block; margin-top:10px; cursor:zoom-in; }
+.pv-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:1.3rem; line-height:1.15; margin-top:8px; }
+.pv-meta { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-888888,#888888); margin-top:10px; }
+
+#chat-toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px); background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); padding:10px 16px; font-size:1.15rem; z-index:100002; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:88vw; text-align:center; }
+#chat-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media(max-width:700px) {
+    .friends-bar-inner { padding:10px 12px 8px; }
+    .bbc-head-title { font-size:.6rem; }
+    .bbc-head-sub { display:none; }
+    .bbc-head { margin-bottom:8px; flex-wrap:nowrap; }
+    .bbc-card { width:min(260px,78vw); }
+    .friends-bar-wrap { padding-bottom:6px; }
+}
+
+@media(max-width:700px){ .app-shell.chat-open .friends-bar-wrap{ display:none; } }
+
+/* ===== FASE 4b — modal Y2K sharp-tech (silver + hitam) ===== */
+.mx-box { padding:0 0 18px; background:linear-gradient(170deg,var(--ms-gbg-fafafa,#fafafa) 0%,var(--ms-gbg-d9d9d9,#d9d9d9) 55%,var(--ms-gbg-f2f2f2,#f2f2f2) 100%); box-shadow:8px 8px 0 var(--ms-shadow,#111111), inset 0 0 0 2px var(--ms-white,#ffffff); position:relative; }
+.mx-box::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0; background:repeating-linear-gradient(0deg,rgba(0,0,0,.035) 0,rgba(0,0,0,.035) 1px,transparent 1px,transparent 4px); }
+.mx-box > * { position:relative; z-index:1; }
+.mx-box, .mx-box * { box-sizing:border-box; }
+#gm-search { width:calc(100% - 36px) !important; }
+.mx-box > :not(.mx-title) { margin-left:18px; margin-right:18px; }
+.mx-title { margin:0 0 14px; padding:11px 14px; background:linear-gradient(90deg,var(--ms-gbg-0b0b0b,#0b0b0b),var(--ms-gbg-2a2a2a,#2a2a2a) 60%,var(--ms-dark,#111111)); color:var(--ms-gt-e6e6e6,#e6e6e6); border-bottom:2px solid var(--ms-line,#111111); letter-spacing:3px; font-size:.55rem; gap:10px; }
+.mx-title > span { display:flex; align-items:center; gap:10px; min-width:0; }
+.mx-title > span::before { content:""; width:9px; height:9px; flex-shrink:0; background:linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-8a8a8a,#8a8a8a)); box-shadow:0 0 6px rgba(255,255,255,.55); }
+.mx-x { color:var(--ms-gt-e6e6e6,#e6e6e6); border:1px solid var(--ms-gb-666666,#666666); width:26px; height:26px; line-height:1; padding:0; }
+.mx-x:hover { background:var(--ms-gbg-e6e6e6,#e6e6e6); color:var(--ms-ink,#111111); }
+.mx-input { box-shadow:inset 3px 3px 0 rgba(0,0,0,.10); background:var(--ms-gbg-fdfdfd,#fdfdfd); }
+.mx-input:focus { border-color:var(--ms-black,#000000); box-shadow:inset 3px 3px 0 rgba(0,0,0,.10), 0 0 0 2px var(--ms-white,#ffffff), 0 0 0 4px var(--ms-shadow,#111111); }
+.mx-btn { background:linear-gradient(180deg,var(--ms-surface,#ffffff) 0%,var(--ms-gbg-cfcfcf,#cfcfcf) 100%); box-shadow:2px 2px 0 var(--ms-shadow,#111111); transition:transform .08s, box-shadow .08s; }
+.mx-btn:hover:not(:disabled) { transform:translate(1px,1px); box-shadow:1px 1px 0 var(--ms-shadow,#111111); }
+.mx-btn.primary { background:linear-gradient(180deg,var(--ms-gbg-3a3a3a,#3a3a3a),var(--ms-gbg-0b0b0b,#0b0b0b)); color:var(--ms-gt-f2f2f2,#f2f2f2); }
+.mx-btn.danger { background:linear-gradient(180deg,#e33,#a00); }
+.mx-label { display:flex; align-items:center; gap:8px; }
+.mx-label::after { content:""; flex:1; height:1px; background:repeating-linear-gradient(90deg,var(--ms-gbg-888888,#888888) 0 4px,transparent 4px 7px); }
+.gm-list { box-shadow:inset 3px 3px 0 rgba(0,0,0,.08); }
+.gm-item:hover { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+.gm-item:hover .gm-name { color:var(--ms-on-dark,#ffffff); }
+.gm-av { clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px); }
+.gm-badge { clip-path:polygon(4px 0,100% 0,100% 100%,0 100%,0 4px); }
+.gm-badge.mod { background:linear-gradient(135deg,var(--ms-surface,#ffffff),var(--ms-gbg-aaaaaa,#aaaaaa),var(--ms-surface,#ffffff),var(--ms-gbg-888888,#888888)); color:var(--ms-ink,#111111); border:1px solid var(--ms-line,#111111); }
+.gm-act { background:transparent; border:1.5px solid var(--ms-line,#111111); color:var(--ms-ink,#111111); cursor:pointer; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.34rem; padding:4px 6px; letter-spacing:.5px; white-space:nowrap; }
+.gm-act:hover { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+.gm-item:hover .gm-act { border-color:var(--ms-white,#ffffff); color:var(--ms-on-dark,#ffffff); }
+.gm-item:hover .gm-act:hover { background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); }
+.gm-actions { display:flex; gap:4px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+
+/* foto grup (kotak, bukan bulat) */
+.grp-av { background:linear-gradient(135deg,var(--ms-gbg-f0f0f0,#f0f0f0),var(--ms-gbg-8d8d8d,#8d8d8d) 60%,var(--ms-gbg-d6d6d6,#d6d6d6)) center/cover no-repeat; border:2px solid var(--ms-line,#111111); display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.gm-photo { display:flex; gap:12px; align-items:center; margin-bottom:2px; }
+.gm-photo-pick { width:84px; height:84px; cursor:pointer; position:relative; flex-shrink:0; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-444444,#444444); flex-direction:column; gap:4px; text-align:center; }
+.gm-photo-pick .plus { font-size:1.6rem; line-height:1; font-family:var(--ms-font-mono,'VT323',monospace); }
+.gm-photo-pick:hover { filter:brightness(1.08); }
+.gm-photo-side { flex:1; min-width:0; }
+.gm-photo-hint { font-size:1rem; color:var(--ms-gt-555555,#555555); line-height:1.05; margin-top:5px; }
+.gi-top { display:flex; gap:14px; align-items:center; }
+.gi-av { width:92px; height:92px; font-size:2.2rem; }
+.gi-av-actions { display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; }
+.gi-av-actions .mx-btn { padding:9px; font-size:.42rem; }
+.gi-legend { font-size:1rem; color:var(--ms-gt-555555,#555555); line-height:1.05; margin-top:8px; }
+.dm-conv-avatar.group.has-img, .chat-avatar.group.has-img { font-size:0; background-size:cover; background-position:center; background-repeat:no-repeat; }
+
+/* ===== cropper foto grup ===== */
+#crop-modal { z-index:100030; }
+.cr-stage { position:relative; overflow:hidden; background:var(--ms-dark,#111111); border:2px solid var(--ms-line,#111111); margin:0 auto 12px; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
+.cr-stage:active { cursor:grabbing; }
+.mx-box > .cr-stage { margin-left:auto; margin-right:auto; }
+.cr-stage img { position:absolute; left:50%; top:50%; max-width:none !important; pointer-events:none; user-select:none; -webkit-user-drag:none; }
+.cr-stage::after { content:""; position:absolute; inset:0; pointer-events:none; background:
+    linear-gradient(90deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
+    linear-gradient(0deg,transparent calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% - .5px),rgba(255,255,255,.45) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% - .5px),rgba(255,255,255,.45) calc(66.66% + .5px),transparent calc(66.66% + .5px));
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6); }
+.cr-zoom-row { display:flex; align-items:center; gap:10px; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.4rem; letter-spacing:1px; color:var(--ms-gt-444444,#444444); }
+.cr-zoom-row input { flex:1; accent-color:var(--ms-line,#111111); }
+</style>
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+<script src="/link-preview.js"></script>
+<script src="/avatar-frame.js"></script>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- ===== TOP BBC / ONLINE FRIENDS BAR ===== -->
+    <div class="friends-bar-wrap">
+        <div class="friends-bar-panel">
+            <div class="friends-bar-inner">
+                <div class="bbc-head">
+                    <div>
+                        <div class="bbc-head-title">BROADCAST // STATUS TEMAN</div>
+                        <div class="bbc-head-sub">Status teksmu &amp; teman yang lagi online — tap untuk baca lengkap atau balas</div>
+                    </div>
+                    <button class="bbc-post-btn bbc-home-btn" onclick="window.location.href='/home.html'" title="Kembali ke Home">[ ← HOME ]</button>
+                    <button class="bbc-post-btn bbc-write-btn" onclick="openBbcModal()">+ TULIS STATUS</button>
+                </div>
+                <div class="friends-bar-scroll" id="friends-bar-scroll">
+                    <div style="font-family:'Orbitron';font-size:.36rem;color:var(--ms-gt-bbbbbb,#bbb);letter-spacing:1px;padding:8px 0;">LOADING...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BBC POST MODAL -->
+    <div id="bbc-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(3px);">
+        <div style="background:var(--ms-gbg-f4f4f4,#f4f4f4); border:2px solid var(--ms-line,#111); box-shadow:8px 8px 0 var(--ms-shadow,#111); padding:22px; width:min(400px,92vw); clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); position:relative;">
+            <div style="font-family:'Orbitron'; font-size:.6rem; letter-spacing:2px; border-bottom:1px dashed var(--ms-gb-999999,#999); padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+                <span>[ POST_BROADCAST ]</span>
+                <button onclick="closeBbcModal()" style="background:transparent; border:none; cursor:pointer; font-family:'Orbitron'; font-size:.9rem; color:var(--ms-ink,#111);">✕</button>
+            </div>
+            <textarea id="bbc-input" maxlength="250" oninput="updateBbcCounter()" placeholder="Apa yang lagi kamu lakuin?..." style="width:100%; min-height:130px; background:var(--ms-surface,#fff); border:2px solid var(--ms-line,#111); padding:12px; font-family:'VT323'; font-size:1.5rem; line-height:1.15; color:var(--ms-ink,#111); resize:vertical; outline:none; clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); box-shadow:3px 3px 0 var(--ms-shadow,#111);"></textarea>
+            <div class="bbc-counter" id="bbc-counter">0 / 250</div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+                <button onclick="submitBbc()" style="flex:1; font-family:'Orbitron'; font-size:.5rem; padding:12px; background:#111; color:#fff; border:none; cursor:pointer; letter-spacing:2px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); box-shadow:3px 3px 0 var(--ms-shadow,#111);">[ BROADCAST ]</button>
+                <button onclick="closeBbcModal()" style="font-family:'Orbitron'; font-size:.5rem; padding:12px 16px; background:var(--ms-surface,#fff); color:var(--ms-ink,#111); border:2px solid var(--ms-line,#111); cursor:pointer; letter-spacing:1px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BBC VIEW MODAL (view friend's broadcast + reply to DM) -->
+    <div id="bbc-view-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(3px);">
+        <div style="background:var(--ms-gbg-f4f4f4,#f4f4f4); border:2px solid var(--ms-line,#111); box-shadow:8px 8px 0 var(--ms-shadow,#111); padding:22px; width:min(480px,92vw); clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px); position:relative;">
+            <div style="font-family:'Orbitron'; font-size:.6rem; letter-spacing:2px; border-bottom:1px dashed var(--ms-gb-999999,#999); padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+                <span id="bbc-view-username" class="bbc-view-user" style="color:var(--ms-ink,#111);">[ @... ]</span>
+                <button onclick="closeBbcView()" style="background:transparent; border:none; cursor:pointer; font-family:'Orbitron'; font-size:.9rem; color:var(--ms-ink,#111);">✕</button>
+            </div>
+            <div id="bbc-view-text" style="font-family:'VT323'; font-size:1.7rem; color:var(--ms-ink,#111); padding:10px 0; line-height:1.2; min-height:60px; max-height:46dvh; overflow-y:auto; white-space:pre-wrap; overflow-wrap:anywhere;"></div>
+            <div id="bbc-view-time" style="font-family:'Orbitron'; font-size:.38rem; color:var(--ms-gt-aaaaaa,#aaa); letter-spacing:1px; margin-top:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:16px;">
+                <button id="bbc-reply-btn" onclick="replyToBbc()" style="flex:1; font-family:'Orbitron'; font-size:.5rem; padding:12px; background:#111; color:#fff; border:none; cursor:pointer; letter-spacing:2px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); box-shadow:3px 3px 0 var(--ms-shadow,#111);"><i data-mi="chat"></i> REPLY VIA DM</button>
+                <button id="bbc-delete-own-btn" onclick="deleteMyBbc()" style="display:none; font-family:'Orbitron'; font-size:.5rem; padding:12px 14px; background:#ff3333; color:#fff; border:none; cursor:pointer; letter-spacing:1px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);"><i data-mi="trash"></i> DEL</button>
+                <button onclick="closeBbcView()" style="font-family:'Orbitron'; font-size:.5rem; padding:12px 16px; background:var(--ms-surface,#fff); color:var(--ms-ink,#111); border:2px solid var(--ms-line,#111); cursor:pointer; letter-spacing:1px; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SPLIT AREA ===== -->
+    <div class="split-area">
+
+        <!-- LEFT: DM LIST -->
+        <div class="dm-list-panel" id="dm-list-panel">
+
+            <!-- Header -->
+            <div class="dm-list-header">
+                <div class="dm-list-header-label">[ MESSAGES ]</div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span id="dm-unread-total" style="font-size:.9rem; color:var(--ms-ink,#111); font-weight:bold; display:none;"></span>
+                    <button onclick="openGroupModal({mode:'create'})" title="Buat grup baru" class="dm-group-btn">+ GRUP</button>
+                    <button onclick="openBbcModal()" title="Post Broadcast" class="back-btn-desktop" style="font-family:'Orbitron'; font-size:.38rem; padding:5px 9px; background:#111; color:#fff; border:none; cursor:pointer; letter-spacing:1px; clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); white-space:nowrap;">BBC</button>
+                    <button onclick="window.location.href='/home.html'" title="Home" class="back-btn-mobile" style="font-family:'Orbitron'; font-size:.38rem; padding:5px 9px; background:#111; color:#fff; border:none; cursor:pointer; letter-spacing:1px; clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); white-space:nowrap;">[ HOME ]</button>
+                </div>
+            </div>
+            <!-- Search bar -->
+            <div class="dm-search-wrap">
+                <input id="dm-search-input" type="text" placeholder="SEARCH..." oninput="filterDmList(this.value)" autocomplete="off">
+            </div>
+
+            <!-- Conversation list -->
+            <div class="dm-conv-list" id="dm-conv-list">
+                <div class="dm-empty">LOADING_SIGNAL...</div>
+            </div>
+
+            <!-- New DM -->
+            <div class="dm-new-section">
+                <div class="dm-new-label">// START NEW DM</div>
+                <div class="dm-new-input-wrap">
+                    <input id="dm-new-input" type="text" placeholder="@username..." autocomplete="off" onkeydown="if(event.key==='Enter') startNewDm()">
+                    <button id="dm-new-go" onclick="startNewDm()">GO ›</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: CHAT AREA -->
+        <div class="chat-area" id="chat-area">
+
+            <!-- No chat selected placeholder -->
+            <div class="no-chat-placeholder" id="no-chat-placeholder">
+                <div class="no-chat-icon"><i data-mi="mail"></i></div>
+                <div class="no-chat-text">SELECT A CONVERSATION<br>TO START MESSAGING</div>
+            </div>
+
+            <!-- Active chat (hidden until selected) -->
+            <div id="active-chat-wrap" style="display:none; flex-direction:column; flex:1; overflow:hidden; gap:8px;">
+
+                <!-- Chat header -->
+                <div class="chat-header-panel">
+                    <div class="chat-header-left" id="chat-header-left" onclick="onChatHeaderClick()">
+                        <div id="target-avatar" class="chat-avatar"></div>
+                        <div>
+                            <div class="chat-username"><span id="target-prefix">@</span><span id="target-name">...</span></div>
+                            <div class="chat-status" id="chat-status-text">STATUS: ...</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:6px;align-items:center;z-index:1;">
+                        <button class="search-toggle-btn" onclick="toggleMsgSearch()" title="Cari pesan">[ Search on Messages ]</button>
+                        <button class="back-btn" id="back-to-list-btn" onclick="backToList()">
+                            <span class="back-btn-mobile">[ ← BACK ]</span>
+                            <span class="back-btn-desktop">[ ← HOME ]</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Messages area -->
+                <div class="messages-outer">
+                    <div class="messages-channel-label" id="channel-label">[ SECURE_CHANNEL ] — END_TO_END</div>
+                    <!-- Search bar -->
+                    <div id="msg-search-bar">
+                        <input type="text" id="msg-search-input" placeholder="Cari pesan..." oninput="searchMessages(this.value)">
+                        <span id="msg-search-results"></span>
+                        <button class="search-close-btn" onclick="closeMsgSearch()">✕</button>
+                    </div>
+                    <div id="messages-box" class="messages-box">
+                        <div class="empty-state">NO_MESSAGES_YET<br>SAY SOMETHING</div>
+                    </div>
+                    <!-- Typing indicator inside messages outer -->
+                    <div class="typing-indicator" id="typing-indicator">
+                        <div class="typing-dots"><span></span><span></span><span></span></div>
+                        <span>@<span id="typing-who"></span> sedang mengetik...</span>
+                    </div>
+                </div>
+
+                <!-- Input area -->
+                <div class="input-panel">
+                    <!-- Reply bar (shows when replying to a message) -->
+                    <div id="reply-bar">
+                        <div class="reply-bar-stripe"></div>
+                        <div class="reply-bar-info">
+                            <div class="reply-bar-from" id="reply-bar-from"></div>
+                            <div class="reply-bar-text" id="reply-bar-text"></div>
+                        </div>
+                        <button class="reply-bar-close" onclick="cancelReply()">✕</button>
+                    </div>
+                    <!-- Image preview bar (shows when image selected) -->
+                    <div class="img-preview-bar" id="img-preview-bar">
+                        <img id="img-preview-thumb" class="img-preview-thumb" src="" alt="">
+                        <div>
+                            <div class="img-preview-label">IMAGE READY TO SEND</div>
+                            <button class="img-preview-remove" onclick="clearImagePreview()">✕ REMOVE</button>
+                        </div>
+                    </div>
+                    <div class="chat-input-row">
+                        <!-- Image upload button -->
+                        <button class="upload-img-btn" onclick="document.getElementById('img-file-input').click()" title="Send Image"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-card-image" viewBox="0 0 16 16">
+  <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
+  <path d="M1.5 2A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2zm13 1a.5.5 0 0 1 .5.5v6l-3.775-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12v.54L1 12.5v-9a.5.5 0 0 1 .5-.5z"/>
+</svg></button>
+                        <button class="upload-img-btn gif-btn" id="gif-btn" onclick="pickChatGif()" title="Kirim GIF" aria-label="Kirim GIF">GIF</button>
+                        <input type="file" id="img-file-input" accept="image/*" onchange="handleImageSelect(event)">
+                        <input type="text" id="msg-input" placeholder="Ketik pesan..." onkeydown="if(event.key==='Enter') sendMessage()">
+                        <button class="send-btn" onclick="sendMessage()">[ SEND ]</button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ===== MENU 3 TITIK (daftar kontak) ===== -->
+<div class="conv-menu" id="conv-menu" role="menu"></div>
+
+<!-- ===== KONFIRMASI UMUM ===== -->
+<div class="mx-overlay" id="confirm-modal">
+    <div class="mx-box">
+        <div class="mx-title"><span id="confirm-title">[ KONFIRMASI ]</span></div>
+        <div class="mx-body" id="confirm-body"></div>
+        <div class="mx-actions">
+            <button class="mx-btn" id="confirm-cancel">BATAL</button>
+            <button class="mx-btn danger" id="confirm-ok">YA</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== BUAT GRUP / TAMBAH ANGGOTA ===== -->
+<div class="mx-overlay" id="group-modal">
+    <div class="mx-box">
+        <div class="mx-title"><span id="gm-title">[ GRUP_BARU ]</span><button class="mx-x" onclick="closeGroupModal()">✕</button></div>
+        <div id="gm-name-wrap">
+            <div class="mx-label" style="margin-top:0">IDENTITAS GRUP</div>
+            <div class="gm-photo">
+                <div class="grp-av gm-photo-pick" id="gm-photo-pick" role="button" tabindex="0" title="Pilih foto grup">
+                    <span class="plus">+</span><span>FOTO</span>
+                </div>
+                <div class="gm-photo-side">
+                    <input class="mx-input" id="gm-name" type="text" maxlength="40" placeholder="Nama grup..." autocomplete="off">
+                    <div class="gm-photo-hint">Foto opsional. <a href="#" id="gm-photo-clear" style="color:#c00;display:none;" onclick="clearGroupPhoto();return false;">hapus foto</a></div>
+                </div>
+                <input type="file" id="gm-photo-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            </div>
+        </div>
+        <div class="mx-label" id="gm-pick-label">PILIH ANGGOTA (TEMAN)</div>
+        <input class="mx-input" id="gm-search" type="text" placeholder="Cari teman..." autocomplete="off" style="margin-bottom:8px;font-size:1.1rem;padding:7px 10px;">
+        <div class="gm-list" id="gm-list"><div class="gm-empty">Memuat...</div></div>
+        <div class="gm-count" id="gm-count">0 DIPILIH</div>
+        <div class="mx-err" id="gm-err"></div>
+        <div class="mx-actions">
+            <button class="mx-btn" onclick="closeGroupModal()">BATAL</button>
+            <button class="mx-btn primary" id="gm-ok" onclick="submitGroupModal()">OKE</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== INFO GRUP ===== -->
+<div class="mx-overlay" id="ginfo-modal">
+    <div class="mx-box">
+        <div class="mx-title"><span>[ INFO_GRUP ]</span><button class="mx-x" onclick="closeGroupInfo()">✕</button></div>
+        <div class="gi-top">
+            <div class="grp-av gi-av" id="gi-av"><i data-mi="users"></i></div>
+            <div class="gi-av-actions" id="gi-av-actions">
+                <button class="mx-btn" onclick="$id('gi-file').click()">GANTI FOTO</button>
+                <button class="mx-btn" onclick="removeGroupAvatar()">HAPUS FOTO</button>
+                <input type="file" id="gi-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            </div>
+        </div>
+        <div class="mx-label">NAMA GRUP</div>
+        <div style="display:flex;gap:8px;">
+            <input class="mx-input" id="gi-name" type="text" maxlength="40" autocomplete="off">
+            <button class="mx-btn primary" id="gi-save" style="flex:0 0 auto;padding:0 14px;" onclick="saveGroupName()">SIMPAN</button>
+        </div>
+        <div class="mx-label" id="gi-members-label">ANGGOTA</div>
+        <div class="gm-list" id="gi-members" style="max-height:30dvh"></div>
+        <div class="gi-legend" id="gi-legend">ADMIN: bisa semuanya · MOD: tambah anggota &amp; keluarkan anggota biasa</div>
+        <div class="mx-err" id="gi-err"></div>
+        <div class="mx-actions" style="flex-wrap:wrap">
+            <button class="mx-btn" id="gi-add" onclick="openAddMembers()">+ TAMBAH ANGGOTA</button>
+            <button class="mx-btn danger" onclick="leaveCurrentGroup()">KELUAR GRUP</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== LIHAT POST (dari kartu di chat) ===== -->
+<div class="mx-overlay" id="post-modal">
+    <div class="mx-box">
+        <div class="mx-title"><span id="pv-title">[ POST ]</span><button class="mx-x" onclick="closePostModal()">✕</button></div>
+        <div class="mx-body" id="pv-body"></div>
+        <div class="mx-actions"><button class="mx-btn" onclick="closePostModal()">TUTUP</button></div>
+    </div>
+</div>
+
+<!-- ===== CROP FOTO GRUP ===== -->
+<div class="mx-overlay" id="crop-modal">
+    <div class="mx-box" style="width:min(380px,100%)">
+        <div class="mx-title"><span>[ ATUR_FOTO_GRUP ]</span><button class="mx-x" id="cr-x">✕</button></div>
+        <div class="cr-stage" id="cr-stage"><img id="cr-img" alt=""></div>
+        <div class="cr-zoom-row"><span>ZOOM</span><input type="range" id="cr-zoom" min="1" max="4" step="0.01" value="1"></div>
+        <div class="gm-photo-hint" style="margin-top:8px">Geser untuk memposisikan, cubit / scroll / slider untuk zoom.</div>
+        <div class="mx-actions">
+            <button class="mx-btn" id="cr-cancel">BATAL</button>
+            <button class="mx-btn primary" id="cr-ok">TERAPKAN</button>
+        </div>
+    </div>
+</div>
+
+<div id="chat-toast"></div>
+
+<!-- ===== UNSEND MODAL ===== -->
+<div id="unsend-modal">
+    <div class="unsend-box">
+        <div class="unsend-title">[ UNSEND_MESSAGE ]</div>
+        <div class="unsend-preview" id="unsend-preview-text"></div>
+        <div class="unsend-actions">
+            <button class="unsend-cancel" onclick="closeUnsend()">BATAL</button>
+            <button class="unsend-confirm" onclick="confirmUnsend()">HAPUS</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== IMAGE LIGHTBOX ===== -->
+<div id="img-lightbox" onclick="closeLightbox()">
+    <div id="img-lightbox-close" onclick="closeLightbox()">✕ CLOSE</div>
+    <img id="img-lightbox-img" src="" alt="">
+</div>
+
+<script src="/story.js"></script>
+<script>
+// ================================================= //
+// INIT
+// ================================================= //
+
+const params = new URLSearchParams(window.location.search);
+let targetUser = params.get('to') || null;
+const myAccount = localStorage.getItem('loggedInUser');
+
+if (!myAccount || myAccount === 'null') {
+    alert("Login dulu!");
+    window.location.href = '/index.html';
+}
+
+// (my-profile-row removed)
+
+// ================================================= //
+// PIC CACHE — defined first, used by all functions below
+// ================================================= //
+const picCache = {};
+const picPending = {}; // prevent duplicate in-flight requests
+async function getPic(username) {
+    if (picCache[username] !== undefined) return picCache[username];
+    if (picPending[username]) return picPending[username];
+    picPending[username] = fetch(`/api/profile/${username}`)
+        .then(r => r.json())
+        .then(d => { picCache[username] = d.profilePic || ''; return picCache[username]; })
+        .catch(() => { picCache[username] = ''; return ''; })
+        .finally(() => { delete picPending[username]; });
+    return picPending[username];
+}
+
+// Socket
+const socket = io();
+socket.emit('join', myAccount);
+
+// ================================================= //
+// FASE 4 — HELPER UMUM, GRUP, KARTU, MENU 3 TITIK
+// ================================================= //
+
+const $id = (x) => document.getElementById(x);
+const GRP_RE = /^g:[a-f\d]{24}$/i;
+const isGroupId = (t) => typeof t === 'string' && GRP_RE.test(t);
+const isGroupChat = () => isGroupId(targetUser);
+const gidOf = (t) => String(t).slice(2);
+let curGroup = null;     // detail grup yang sedang dibuka {id,name,owner,members:[{username,profilePic,joinedAt}]}
+let convCache = {};      // with -> data percakapan terakhir dari server
+
+let toastTimerChat;
+function chatToast(msg) {
+    const t = $id('chat-toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimerChat);
+    toastTimerChat = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+async function apiJson(method, url, body) {
+    const init = { method, headers: {} };
+    if (body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
+    const r = await fetch(url, init);
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, data };
+}
+
+function setMobileChat(open) {
+    $id('dm-list-panel').classList.toggle('mobile-hidden', open);
+    $id('chat-area').classList.toggle('mobile-chat-active', open);
+    document.querySelector('.app-shell').classList.toggle('chat-open', open);
+}
+
+// kembali ke keadaan "belum ada chat dipilih" (dipakai saat diblokir / keluar grup / grup dihapus)
+function closeActiveChat() {
+    targetUser = null; curGroup = null;
+    $id('active-chat-wrap').style.display = 'none';
+    $id('no-chat-placeholder').style.display = 'flex';
+    setMobileChat(false);
+    const url = new URL(window.location);
+    url.searchParams.delete('to');
+    window.history.replaceState({}, '', url);
+    document.querySelectorAll('.dm-conv-item.active').forEach(el => el.classList.remove('active'));
+}
+
+// ---------- konfirmasi "apakah kamu yakin" ----------
+let _confirmResolve = null;
+function askConfirm(title, bodyText, okText, danger = true) {
+    return new Promise(resolve => {
+        _confirmResolve = resolve;
+        $id('confirm-title').textContent = title;
+        $id('confirm-body').textContent = bodyText;
+        const ok = $id('confirm-ok');
+        ok.textContent = okText || 'YA';
+        ok.className = 'mx-btn ' + (danger ? 'danger' : 'primary');
+        $id('confirm-modal').classList.add('open');
+    });
+}
+function _closeConfirm(val) {
+    $id('confirm-modal').classList.remove('open');
+    const r = _confirmResolve; _confirmResolve = null;
+    if (r) r(val);
+}
+$id('confirm-ok').addEventListener('click', () => _closeConfirm(true));
+$id('confirm-cancel').addEventListener('click', () => _closeConfirm(false));
+$id('confirm-modal').addEventListener('click', e => { if (e.target === e.currentTarget) _closeConfirm(false); });
+
+// ---------- menu 3 titik ----------
+function openConvMenu(ev, who) {
+    ev.stopPropagation(); ev.preventDefault();
+    const menu = $id('conv-menu');
+    const isGrp = isGroupId(who);
+    const items = isGrp
+        ? [['ginfo', 'Info grup / ubah nama & anggota', '', 'users'], ['clear', 'Hapus semua pesan', 'danger', 'trash'], ['leave', 'Keluar grup', 'danger', 'leave']]
+        : [['group-with', 'Buat grup dengan @' + who, '', 'plus'], ['block', 'Blokir @' + who, 'danger', 'ban'], ['clear', 'Hapus semua pesan', 'danger', 'trash']];
+    menu.textContent = '';
+    items.forEach(([act, label, cls, ico]) => {
+        const b = document.createElement('button');
+        b.className = 'conv-menu-item' + (cls ? ' ' + cls : '');
+        b.setAttribute('role', 'menuitem');
+        b.dataset.act = act;
+        b.innerHTML = (window.MediIcon ? MediIcon.svg(ico || 'chat', 15) : '') + '<span></span>';
+        b.lastChild.textContent = label;
+        menu.appendChild(b);
+    });
+    menu.dataset.who = who;
+    menu.classList.add('open');
+    const r = ev.currentTarget.getBoundingClientRect();
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+    const below = r.bottom + 4;
+    menu.style.top = (below + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : below) + 'px';
+}
+function closeConvMenu() { $id('conv-menu').classList.remove('open'); }
+document.addEventListener('click', closeConvMenu);
+window.addEventListener('resize', closeConvMenu);
+$id('dm-conv-list').addEventListener('scroll', closeConvMenu);
+
+$id('conv-menu').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.conv-menu-item');
+    if (!btn) return;
+    const who = $id('conv-menu').dataset.who;
+    closeConvMenu();
+    const act = btn.dataset.act;
+    if (act === 'group-with') return openGroupModal({ mode: 'create', preselect: [who] });
+    if (act === 'ginfo') { if (targetUser !== who) selectChat(who); return openGroupInfo(gidOf(who)); }
+    if (act === 'block') return blockUserFlow(who);
+    if (act === 'clear') return clearConversationFlow(who);
+    if (act === 'leave') return leaveGroupFlow(gidOf(who));
+});
+
+async function blockUserFlow(user) {
+    const ok = await askConfirm('[ BLOKIR @' + user + ' ]',
+        'Yakin mau blokir @' + user + '? Kalian tidak bisa saling kirim pesan dan tidak akan saling melihat profil/post. Pertemanan juga dihapus. Bisa dibuka lagi lewat Pengaturan.',
+        'YA, BLOKIR');
+    if (!ok) return;
+    const r = await apiJson('POST', '/api/users/block', { targetUsername: user });
+    if (!r.ok) return chatToast(r.data.error || 'Gagal memblokir.');
+    chatToast('@' + user + ' diblokir');
+    if (targetUser === user) closeActiveChat();
+    loadDmList(); loadFriendsBar();
+}
+
+async function clearConversationFlow(who) {
+    const grp = isGroupId(who);
+    const label = grp ? ((convCache[who] && convCache[who].group && convCache[who].group.name) || 'grup ini') : '@' + who;
+    const ok = await askConfirm('[ HAPUS SEMUA PESAN ]',
+        grp ? 'Yakin hapus semua pesan di "' + label + '"? Pesan hanya hilang dari akunmu, anggota lain tidak terpengaruh. Tidak bisa dibatalkan.'
+            : 'Yakin hapus semua pesan dengan ' + label + '? Pesan hanya hilang dari akunmu, ' + label + ' tetap punya salinannya. Tidak bisa dibatalkan.',
+        'YA, HAPUS SEMUA');
+    if (!ok) return;
+    const url = grp ? '/api/groups/' + gidOf(who) + '/messages' : '/api/conversations/' + encodeURIComponent(myAccount) + '/' + encodeURIComponent(who);
+    const r = await apiJson('DELETE', url);
+    if (!r.ok) return chatToast(r.data.error || 'Gagal menghapus.');
+    chatToast('Semua pesan dihapus');
+    if (targetUser === who) loadHistory();
+    loadDmList();
+}
+
+// ---------- foto grup ----------
+const safeImg = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : '';
+function setGroupAvatar(el, url, fallback = (window.MediIcon ? MediIcon.svg('users') : '')) {
+    const u = safeImg(url);
+    el.style.backgroundImage = u ? 'url("' + encodeURI(u).replace(/"/g, '%22') + '")' : '';
+    el.innerHTML = u ? '' : fallback;
+    el.classList.toggle('has-img', !!u);
+}
+function groupAvatarHtml(url, cls) {
+    const u = safeImg(url);
+    return u ? `<div class="${cls} group has-img" style="background-image:url('${mediEscape(u)}');background-size:cover;background-position:center;"></div>`
+             : `<div class="${cls} group">${MediIcon.svg('users')}</div>`;
+}
+// kecilkan foto di browser sebelum diunggah (hemat kuota & cepat) -> Blob JPEG
+function imageToBlob(file, max = 720) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const im = new Image();
+        im.onload = () => {
+            const k = Math.min(1, max / Math.max(im.width, im.height));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error('x')); }, 'image/jpeg', 0.88);
+        };
+        im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('x')); };
+        im.src = url;
+    });
+}
+// Cropper: geser + zoom (mouse, scroll, cubit di HP), hasil kotak 512x512 JPEG. Resolve null kalau dibatalkan.
+function cropImage(file) {
+    return new Promise(resolve => {
+        const modal = $id('crop-modal'), stage = $id('cr-stage'), img = $id('cr-img'), zoomEl = $id('cr-zoom');
+        const url = URL.createObjectURL(file);
+        const S = Math.max(160, Math.min(300, window.innerWidth - 90));
+        stage.style.width = stage.style.height = S + 'px';
+        let nw = 0, nh = 0, base = 1, z = 1, x = 0, y = 0;
+        const ptrs = new Map();
+        let pinchD = 0;
+
+        const paint = () => {
+            const sc = base * z;
+            const mx = Math.max(0, (nw * sc - S) / 2), my = Math.max(0, (nh * sc - S) / 2);
+            x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
+            img.style.width = nw * sc + 'px'; img.style.height = nh * sc + 'px';
+            img.style.transform = 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px))';
+        };
+        const setZoom = (nz) => { z = Math.min(4, Math.max(1, nz)); zoomEl.value = z; paint(); };
+
+        const onDown = (e) => { stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); pinchD = 0; };
+        const onMove = (e) => {
+            const p = ptrs.get(e.pointerId); if (!p) return;
+            if (ptrs.size === 1) { x += e.clientX - p.x; y += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; paint(); return; }
+            p.x = e.clientX; p.y = e.clientY;
+            const [a, b] = [...ptrs.values()];
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (pinchD) setZoom(z * d / pinchD);
+            pinchD = d;
+        };
+        const onUp = (e) => { ptrs.delete(e.pointerId); pinchD = 0; };
+        const onWheel = (e) => { e.preventDefault(); setZoom(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); };
+        const onSlide = () => setZoom(parseFloat(zoomEl.value));
+
+        function finish(blob) {
+            stage.removeEventListener('pointerdown', onDown); stage.removeEventListener('pointermove', onMove);
+            stage.removeEventListener('pointerup', onUp); stage.removeEventListener('pointercancel', onUp);
+            stage.removeEventListener('wheel', onWheel); zoomEl.removeEventListener('input', onSlide);
+            $id('cr-ok').onclick = $id('cr-cancel').onclick = $id('cr-x').onclick = null;
+            modal.classList.remove('open'); img.removeAttribute('src');
+            URL.revokeObjectURL(url);
+            resolve(blob);
+        }
+        stage.addEventListener('pointerdown', onDown); stage.addEventListener('pointermove', onMove);
+        stage.addEventListener('pointerup', onUp); stage.addEventListener('pointercancel', onUp);
+        stage.addEventListener('wheel', onWheel, { passive: false }); zoomEl.addEventListener('input', onSlide);
+        $id('cr-cancel').onclick = $id('cr-x').onclick = () => finish(null);
+        $id('cr-ok').onclick = () => {
+            const sc = base * z, size = 512;
+            const c = document.createElement('canvas'); c.width = c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+            const sw = S / sc;
+            ctx.drawImage(img, nw / 2 + (-S / 2 - x) / sc, nh / 2 + (-S / 2 - y) / sc, sw, sw, 0, 0, size, size);
+            c.toBlob(b => finish(b), 'image/jpeg', 0.9);
+        };
+        img.onload = () => {
+            nw = img.naturalWidth; nh = img.naturalHeight;
+            base = Math.max(S / nw, S / nh);   // mulai dengan menutupi bingkai
+            z = 1; x = y = 0; zoomEl.value = 1; paint();
+            modal.classList.add('open');
+        };
+        img.onerror = () => { chatToast('Gambar tidak bisa dibaca.'); finish(null); };
+        img.src = url;
+    });
+}
+async function uploadGroupAvatar(gid, blob) {
+    const fd = new FormData();
+    fd.append('image', blob, 'grup.jpg');
+    const r = await fetch('/api/groups/' + gid + '/avatar', { method: 'POST', body: fd });
+    const data = await r.json().catch(() => ({}));
+    return { ok: r.ok, data };
+}
+let gmPhoto = null, gmPhotoUrl = '';
+function renderGmPhoto() {
+    const box = $id('gm-photo-pick');
+    box.style.backgroundImage = gmPhotoUrl ? 'url("' + gmPhotoUrl + '")' : '';
+    box.querySelectorAll('span').forEach(x => x.style.display = gmPhotoUrl ? 'none' : '');
+    $id('gm-photo-clear').style.display = gmPhoto ? 'inline' : 'none';
+}
+function clearGroupPhoto() {
+    if (gmPhotoUrl) URL.revokeObjectURL(gmPhotoUrl);
+    gmPhoto = null; gmPhotoUrl = ''; $id('gm-photo-file').value = ''; renderGmPhoto();
+}
+$id('gm-photo-pick').addEventListener('click', () => $id('gm-photo-file').click());
+$id('gm-photo-pick').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $id('gm-photo-file').click(); } });
+$id('gm-photo-file').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    e.target.value = '';
+    const blob = await cropImage(f);
+    if (!blob) return;
+    if (gmPhotoUrl) URL.revokeObjectURL(gmPhotoUrl);
+    gmPhoto = blob; gmPhotoUrl = URL.createObjectURL(blob); renderGmPhoto();
+});
+
+// ---------- popup buat grup / tambah anggota ----------
+let gm = { mode: 'create', groupId: null, friends: [], selected: new Set(), exclude: new Set() };
+
+async function openGroupModal(opts = {}) {
+    gm = { mode: opts.mode || 'create', groupId: opts.groupId || null, friends: [], selected: new Set(opts.preselect || []), exclude: new Set(opts.exclude || []) };
+    const add = gm.mode === 'add';
+    $id('gm-title').textContent = add ? '[ TAMBAH_ANGGOTA ]' : '[ GRUP_BARU ]';
+    $id('gm-name-wrap').style.display = add ? 'none' : '';
+    $id('gm-ok').textContent = add ? 'TAMBAHKAN' : 'BUAT GRUP';
+    $id('gm-name').value = '';
+    clearGroupPhoto();
+    $id('gm-search').value = '';
+    $id('gm-err').textContent = '';
+    $id('gm-list').innerHTML = '<div class="gm-empty">Memuat...</div>';
+    $id('group-modal').classList.add('open');
+    try {
+        const r = await apiJson('GET', '/api/users/' + encodeURIComponent(myAccount) + '/friends');
+        gm.friends = (Array.isArray(r.data) ? r.data : []).map(f => ({ username: f.username || f, profilePic: f.profilePic || '' }))
+            .filter(f => f.username && !gm.exclude.has(f.username));
+    } catch (_) { gm.friends = []; }
+    renderGroupPicker();
+    if (!add) setTimeout(() => $id('gm-name').focus(), 60);
+}
+function closeGroupModal() { $id('group-modal').classList.remove('open'); }
+
+function renderGroupPicker() {
+    const q = $id('gm-search').value.trim().toLowerCase();
+    const list = $id('gm-list');
+    const shown = gm.friends.filter(f => !q || f.username.toLowerCase().includes(q));
+    list.textContent = '';
+    if (!shown.length) {
+        const d = document.createElement('div');
+        d.className = 'gm-empty';
+        d.textContent = gm.friends.length ? 'Tidak ada yang cocok.' : 'Belum ada teman yang bisa ditambahkan. Berteman dulu ya!';
+        list.appendChild(d);
+    }
+    shown.forEach(f => {
+        const row = document.createElement('label');
+        row.className = 'gm-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = gm.selected.has(f.username);
+        cb.addEventListener('change', () => { cb.checked ? gm.selected.add(f.username) : gm.selected.delete(f.username); updateGmCount(); });
+        const av = document.createElement('div');
+        av.className = 'gm-av';
+        if (/^(https?:\/\/|\/assets\/avatars\/)/i.test(f.profilePic)) av.style.backgroundImage = 'url("' + encodeURI(f.profilePic).replace(/"/g, '%22') + '")';
+        const nm = document.createElement('span');
+        nm.className = 'gm-name';
+        nm.textContent = '@' + f.username;
+        row.append(cb, av, nm);
+        list.appendChild(row);
+    });
+    updateGmCount();
+}
+function updateGmCount() { $id('gm-count').textContent = gm.selected.size + ' DIPILIH'; }
+$id('gm-search').addEventListener('input', renderGroupPicker);
+$id('group-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeGroupModal(); });
+
+async function submitGroupModal() {
+    const err = $id('gm-err'); err.textContent = '';
+    const members = [...gm.selected];
+    if (!members.length) { err.textContent = 'Pilih minimal 1 teman.'; return; }
+    const btn = $id('gm-ok'); btn.disabled = true;
+    try {
+        if (gm.mode === 'add') {
+            const r = await apiJson('POST', '/api/groups/' + gm.groupId + '/members', { usernames: members });
+            if (!r.ok) { err.textContent = r.data.error || 'Gagal menambah anggota.'; return; }
+            closeGroupModal();
+            chatToast('Anggota ditambahkan');
+            if (targetUser === 'g:' + gm.groupId) loadGroupHeader();
+            if ($id('ginfo-modal').classList.contains('open')) openGroupInfo(gm.groupId);
+        } else {
+            const name = $id('gm-name').value.trim();
+            if (!name) { err.textContent = 'Isi nama grup dulu.'; return; }
+            const r = await apiJson('POST', '/api/groups', { name, members });
+            if (!r.ok) { err.textContent = r.data.error || 'Gagal membuat grup.'; return; }
+            const newId = r.data.group.id;
+            let photoFailed = false;
+            if (gmPhoto) { try { photoFailed = !(await uploadGroupAvatar(newId, gmPhoto)).ok; } catch (_) { photoFailed = true; } }
+            closeGroupModal();
+            if (photoFailed) chatToast('Grup dibuat, tapi foto gagal diunggah. Coba lagi lewat Info grup.');
+            await loadDmList();
+            selectChat('g:' + newId);
+        }
+    } catch (_) { err.textContent = 'Koneksi bermasalah.'; }
+    finally { btn.disabled = false; }
+}
+$id('gm-name').addEventListener('keydown', e => { if (e.key === 'Enter') submitGroupModal(); });
+
+// ---------- info grup ----------
+const ROLE_RANK = { admin: 3, mod: 2, member: 1 };
+// sama dengan aturan server (lib/groups.js): admin keluarkan siapa saja; moderator hanya anggota biasa
+function uiCanKick(myRole, targetRole) { return myRole === 'admin' ? targetRole !== 'admin' : (myRole === 'mod' && targetRole === 'member'); }
+
+async function openGroupInfo(gid) {
+    $id('gi-err').textContent = '';
+    $id('ginfo-modal').classList.add('open');
+    const r = await apiJson('GET', '/api/groups/' + gid);
+    if (!r.ok) { closeGroupInfo(); return chatToast(r.data.error || 'Grup tidak ditemukan.'); }
+    const g = r.data;
+    if (targetUser === 'g:' + gid) curGroup = g;
+    $id('ginfo-modal').dataset.gid = gid;
+    $id('gi-name').value = g.name;
+    $id('gi-members-label').textContent = 'ANGGOTA (' + g.members.length + ')';
+    const myRole = (g.members.find(m => m.username === myAccount) || {}).role || 'member';
+    const canManageUi = myRole === 'admin' || myRole === 'mod';
+    $id('gi-add').style.display = canManageUi ? '' : 'none';
+    $id('gi-av-actions').style.display = canManageUi ? '' : 'none';
+    $id('gi-save').style.display = canManageUi ? '' : 'none';
+    $id('gi-name').disabled = !canManageUi;
+    $id('gi-legend').style.display = '';
+    setGroupAvatar($id('gi-av'), g.avatar);
+    const list = $id('gi-members');
+    list.textContent = '';
+    [...g.members].sort((a, b) => (ROLE_RANK[b.role] - ROLE_RANK[a.role]) || a.username.localeCompare(b.username)).forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'gm-item';
+        row.style.cursor = 'default';
+        const av = document.createElement('div');
+        av.className = 'gm-av';
+        if (/^(https?:\/\/|\/assets\/avatars\/)/i.test(m.profilePic || '')) av.style.backgroundImage = 'url("' + encodeURI(m.profilePic).replace(/"/g, '%22') + '")';
+        const nm = document.createElement('span');
+        nm.className = 'gm-name';
+        nm.textContent = '@' + m.username + (m.username === myAccount ? ' (kamu)' : '');
+        av.setAttribute('data-profile', m.username); nm.setAttribute('data-profile', m.username);
+        row.append(av, nm);
+        if (m.role === 'admin' || m.role === 'mod') {
+            const b = document.createElement('span');
+            b.className = 'gm-badge' + (m.role === 'mod' ? ' mod' : '');
+            b.textContent = m.role === 'admin' ? 'ADMIN' : 'MOD';
+            row.appendChild(b);
+        }
+        const acts = document.createElement('div');
+        acts.className = 'gm-actions';
+        if (myRole === 'admin' && m.role !== 'admin') {
+            const mb = document.createElement('button');
+            mb.className = 'gm-act';
+            mb.textContent = m.role === 'mod' ? 'CABUT MOD' : 'JADIKAN MOD';
+            mb.addEventListener('click', () => setModFlow(gid, m.username, m.role !== 'mod'));
+            acts.appendChild(mb);
+        }
+        if (m.username !== myAccount && uiCanKick(myRole, m.role)) {
+            const rm = document.createElement('button');
+            rm.className = 'gm-rm'; rm.textContent = 'KELUARKAN';
+            rm.addEventListener('click', () => removeMemberFlow(gid, m.username));
+            acts.appendChild(rm);
+        }
+        if (acts.children.length) row.appendChild(acts);
+        list.appendChild(row);
+    });
+}
+async function setModFlow(gid, user, on) {
+    const r = await apiJson(on ? 'PUT' : 'DELETE', '/api/groups/' + gid + '/mods/' + encodeURIComponent(user));
+    if (!r.ok) { $id('gi-err').textContent = r.data.error || 'Gagal.'; return; }
+    chatToast(on ? '@' + user + ' jadi moderator' : 'Moderator @' + user + ' dicabut');
+    openGroupInfo(gid);
+}
+async function removeGroupAvatar() {
+    const gid = $id('ginfo-modal').dataset.gid;
+    const r = await apiJson('DELETE', '/api/groups/' + gid + '/avatar');
+    if (!r.ok) { $id('gi-err').textContent = r.data.error || 'Gagal.'; return; }
+    chatToast('Foto grup dihapus');
+    openGroupInfo(gid); loadDmList(); if (targetUser === 'g:' + gid) loadGroupHeader();
+}
+$id('gi-file').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const gid = $id('ginfo-modal').dataset.gid;
+    const blob = await cropImage(f);
+    if (!blob) return;
+    try {
+        const r = await uploadGroupAvatar(gid, blob);
+        if (!r.ok) { $id('gi-err').textContent = r.data.error || 'Gagal mengunggah foto.'; return; }
+        chatToast('Foto grup diganti');
+        openGroupInfo(gid); loadDmList(); if (targetUser === 'g:' + gid) loadGroupHeader();
+    } catch (_) { $id('gi-err').textContent = 'Koneksi bermasalah.'; }
+});
+function closeGroupInfo() { $id('ginfo-modal').classList.remove('open'); }
+$id('ginfo-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeGroupInfo(); });
+
+async function saveGroupName() {
+    const gid = $id('ginfo-modal').dataset.gid;
+    const name = $id('gi-name').value.trim();
+    if (!name) { $id('gi-err').textContent = 'Nama grup tidak boleh kosong.'; return; }
+    const r = await apiJson('PUT', '/api/groups/' + gid, { name });
+    if (!r.ok) { $id('gi-err').textContent = r.data.error || 'Gagal menyimpan.'; return; }
+    $id('gi-err').textContent = '';
+    chatToast('Nama grup disimpan');
+    if (targetUser === 'g:' + gid) loadGroupHeader();
+    loadDmList();
+}
+function openAddMembers() {
+    const gid = $id('ginfo-modal').dataset.gid;
+    const existing = (curGroup && curGroup.id === gid ? curGroup.members : []).map(m => m.username);
+    openGroupModal({ mode: 'add', groupId: gid, exclude: existing });
+}
+async function removeMemberFlow(gid, user) {
+    const ok = await askConfirm('[ KELUARKAN ANGGOTA ]', 'Yakin keluarkan @' + user + ' dari grup?', 'YA, KELUARKAN');
+    if (!ok) return;
+    const r = await apiJson('DELETE', '/api/groups/' + gid + '/members/' + encodeURIComponent(user));
+    if (!r.ok) { $id('gi-err').textContent = r.data.error || 'Gagal.'; return; }
+    chatToast('@' + user + ' dikeluarkan');
+    openGroupInfo(gid);
+}
+async function leaveGroupFlow(gid) {
+    const ok = await askConfirm('[ KELUAR GRUP ]', 'Yakin mau keluar dari grup ini? Kamu tidak akan menerima pesan lagi, dan tidak bisa kembali kecuali ditambahkan lagi.', 'YA, KELUAR');
+    if (!ok) return;
+    const r = await apiJson('DELETE', '/api/groups/' + gid + '/members/' + encodeURIComponent(myAccount));
+    if (!r.ok) return chatToast(r.data.error || 'Gagal keluar grup.');
+    closeGroupInfo();
+    if (targetUser === 'g:' + gid) closeActiveChat();
+    chatToast('Kamu keluar dari grup');
+    loadDmList();
+}
+function leaveCurrentGroup() { const gid = $id('ginfo-modal').dataset.gid; if (gid) leaveGroupFlow(gid); }
+
+async function loadGroupHeader() {
+    if (!isGroupChat()) return;
+    const gid = gidOf(targetUser);
+    const r = await apiJson('GET', '/api/groups/' + gid);
+    if (!isGroupChat() || gidOf(targetUser) !== gid) return;
+    if (!r.ok) { chatToast(r.data.error || 'Grup tidak ditemukan.'); closeActiveChat(); loadDmList(); return; }
+    curGroup = r.data;
+    setGroupAvatar($id('target-avatar'), curGroup.avatar);
+    $id('target-name').innerText = curGroup.name;
+    $id('chat-status-text').innerText = curGroup.members.length + ' ANGGOTA · TAP UNTUK INFO';
+    curGroup.members.forEach(m => { if (picCache[m.username] === undefined) picCache[m.username] = m.profilePic || ''; });
+}
+function openProfile(username) {
+    if (!username || !/^[A-Za-z0-9_.-]{1,30}$/.test(username)) return;
+    window.location.href = '/profile.html?user=' + encodeURIComponent(username);
+}
+function onChatHeaderClick() { if (isGroupChat()) openGroupInfo(gidOf(targetUser)); else openProfile(targetUser); }
+// klik foto profil / username (data-profile) di mana pun di halaman chat -> profil orang tsb
+document.addEventListener('click', function (e) {
+    const t = e.target.closest && e.target.closest('[data-profile]');
+    if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    openProfile(t.getAttribute('data-profile'));
+}, true);
+
+// ---------- kartu story / post ----------
+function refCardHtml(ref, msg) {
+    if (!ref || (ref.kind !== 'story' && ref.kind !== 'post') || !ref.id) return '';
+    const isStory = ref.kind === 'story';
+    const img = /^https?:\/\//i.test(ref.imageUrl || '') ? ref.imageUrl : '';
+    const thumb = img ? `<img src="${mediEscape(img)}" alt="" loading="lazy">` : `<span class="msg-ref-ph">${MediIcon.svg(isStory ? 'book' : 'note')}</span>`;
+    let head;
+    if (isStory) head = (ref.owner === myAccount) ? `@${mediEscape(msg.from)} membalas story-mu` : `Kamu membalas story @${mediEscape(ref.owner)}`;
+    else head = `Post dari @${mediEscape(ref.owner)}`;
+    const text = ref.text ? `<div class="msg-ref-text">${mediEscape(ref.text)}</div>` : '';
+    return `<div class="msg-ref ${isStory ? 'story' : 'post'}" role="button" tabindex="0"
+        data-ref-kind="${isStory ? 'story' : 'post'}" data-ref-id="${mediEscape(ref.id)}" onclick="openRefCard(this)"
+        title="${isStory ? 'Buka story' : 'Buka post'}">
+        <div class="msg-ref-thumb">${thumb}</div>
+        <div class="msg-ref-meta"><div class="msg-ref-kind">${MediIcon.svg(isStory ? 'book' : 'note')} ${isStory ? 'STORY' : 'POST'} — ${head}</div>${text}<div class="msg-ref-open">TAP UNTUK ${isStory ? 'LIHAT STORY' : 'LIHAT POST'} ›</div></div>
+    </div>`;
+}
+const STICKER_TYPES = ['like','love','laugh','sad','angry','fire','skull'];
+function refLabel(ref) { return ref && ref.kind === 'story' ? '◈ Story' : (ref && ref.kind === 'post' ? '▤ Post' : ''); }
+
+async function openRefCard(el) {
+    const kind = el.getAttribute('data-ref-kind'), id = el.getAttribute('data-ref-id');
+    if (kind === 'story') {
+        if (!window.MediStories || !MediStories.openById) return chatToast('Story belum siap, coba lagi.');
+        const r = await MediStories.openById(id);
+        if (!r.ok) { el.classList.add('expired'); chatToast(r.error); }
+    } else if (kind === 'post') {
+        openPostModal(id);
+    }
+}
+async function openPostModal(id) {
+    const body = $id('pv-body');
+    body.textContent = 'Memuat...';
+    $id('pv-title').textContent = '[ POST ]';
+    $id('post-modal').classList.add('open');
+    const r = await apiJson('GET', '/api/posts/' + encodeURIComponent(id));
+    if (!r.ok) { body.textContent = r.status === 404 ? 'Post ini sudah dihapus atau tidak bisa kamu lihat.' : (r.data.error || 'Gagal memuat post.'); return; }
+    const p = r.data;
+    body.textContent = '';
+    $id('pv-title').textContent = '[ POST @' + p.username + ' ]';
+    if (p.content) { const t = document.createElement('div'); t.className = 'pv-text'; t.textContent = p.content; body.appendChild(t); }
+    if (/^https?:\/\//i.test(p.imageUrl || '')) {
+        const im = document.createElement('img'); im.className = 'pv-img'; im.src = p.imageUrl; im.alt = '';
+        im.addEventListener('click', () => openLightbox(p.imageUrl));
+        body.appendChild(im);
+    }
+    const meta = document.createElement('div'); meta.className = 'pv-meta';
+    const likes = Array.isArray(p.likes) ? p.likes.length : (p.likeCount || 0);
+    meta.textContent = new Date(p.timestamp).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ♥ ' + likes;
+    body.appendChild(meta);
+}
+function closePostModal() { $id('post-modal').classList.remove('open'); }
+$id('post-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closePostModal(); });
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $id('crop-modal').classList.contains('open')) { $id('cr-cancel').click(); return; }
+    if (e.key === 'Escape') { closeConvMenu(); closePostModal(); closeGroupInfo(); closeGroupModal(); if (_confirmResolve) _closeConfirm(false); }
+});
+
+socket.on('message_error', ({ error }) => chatToast(error || 'Pesan gagal dikirim.'));
+
+// grup berubah (nama / anggota / dikeluarkan)
+socket.on('group_updated', ({ id, removed }) => {
+    loadDmList();
+    if (targetUser !== 'g:' + id) return;
+    if (removed) { chatToast('Kamu tidak lagi ada di grup ini'); closeActiveChat(); return; }
+    loadGroupHeader();
+    if ($id('ginfo-modal').classList.contains('open') && $id('ginfo-modal').dataset.gid === id) openGroupInfo(id);
+});
+socket.on('group_read', ({ group }) => {
+    if (targetUser !== 'g:' + group) return;
+    document.querySelectorAll('.msg-row.mine .msg-status').forEach(el => { el.className = 'msg-status read'; el.title = 'Dibaca'; el.textContent = '✓✓'; });
+});
+
+
+// ================================================= //
+// PING ONLINE
+// ================================================= //
+async function pingOnline() {
+    if (!myAccount || myAccount === 'null') return;
+    await fetch('/api/users/ping', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username: myAccount })
+    }).catch(_=>{});
+}
+pingOnline();
+setInterval(pingOnline, 30000);
+
+// ================================================= //
+// LOAD MY PROFILE PIC (pic cache only)
+// ================================================= //
+async function loadMyProfile() {
+    try {
+        const r = await fetch(`/api/profile/${myAccount}`);
+        const d = await r.json();
+        picCache[myAccount] = d.profilePic || '';
+    } catch(e) {}
+}
+loadMyProfile();
+
+// ================================================= //
+// BBC (BROADCAST) — POST, VIEW, REPLY
+// ================================================= //
+
+let _bbcViewTarget = null;
+let _myBbc = null;
+function openMyBbc() { if (_myBbc) openBbcView(myAccount, _myBbc.text, _myBbc.createdAt || new Date().toISOString()); }
+
+function updateBbcCounter() {
+    const n = document.getElementById('bbc-input').value.length;
+    const c = document.getElementById('bbc-counter');
+    c.textContent = n + ' / 250';
+    c.classList.toggle('warn', n >= 230);
+}
+function openBbcModal() {
+    document.getElementById('bbc-modal').style.display = 'flex';
+    updateBbcCounter();
+    setTimeout(() => document.getElementById('bbc-input').focus(), 100);
+}
+function closeBbcModal() {
+    document.getElementById('bbc-modal').style.display = 'none';
+    document.getElementById('bbc-input').value = '';
+}
+
+async function submitBbc() {
+    const text = document.getElementById('bbc-input').value.trim();
+    if (!text) return;
+    try {
+        const r = await fetch('/api/bbc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount, text })
+        });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); chatToast(d.error || 'Gagal posting status.'); return; }
+    } catch(_) { chatToast('Koneksi bermasalah.'); return; }
+    closeBbcModal();
+    loadFriendsBar(); // refresh bar
+}
+
+function openBbcView(username, text, time) {
+    _bbcViewTarget = username;
+    const bvu = document.getElementById('bbc-view-username');
+    bvu.textContent = `[ @${username} ]`;
+    bvu.setAttribute('data-profile', username);
+    document.getElementById('bbc-view-text').textContent = text;
+    const d = new Date(time);
+    document.getElementById('bbc-view-time').textContent = d.toLocaleString('id-ID', { hour:'2-digit', minute:'2-digit', day:'numeric', month:'short' });
+    // Show/hide buttons based on ownership
+    const isMyBbc = username === myAccount;
+    document.getElementById('bbc-reply-btn').style.display = isMyBbc ? 'none' : '';
+    document.getElementById('bbc-delete-own-btn').style.display = isMyBbc ? '' : 'none';
+    document.getElementById('bbc-view-modal').style.display = 'flex';
+}
+
+async function deleteMyBbc() {
+    try {
+        await fetch(`/api/bbc/${myAccount}`, { method: 'DELETE' });
+    } catch(_) {}
+    closeBbcView();
+    loadFriendsBar();
+}
+function closeBbcView() {
+    document.getElementById('bbc-view-modal').style.display = 'none';
+    _bbcViewTarget = null;
+}
+function replyToBbc() {
+    if (!_bbcViewTarget) return;
+    closeBbcView();
+    selectChat(_bbcViewTarget);
+}
+
+// Close modals on backdrop click
+document.getElementById('bbc-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeBbcModal();
+});
+document.getElementById('bbc-view-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeBbcView();
+});
+
+// ================================================= //
+// FRIENDS BAR — MY PROFILE FIRST + BBC BUBBLES
+// ================================================= //
+async function loadFriendsBar() {
+    const bar = document.getElementById('friends-bar-scroll');
+    // Don't blank the bar while loading — only update when we have real data
+    try {
+        // Fetch my profile pic (use cache, don't block)
+        const myPic = await getPic(myAccount).catch(() => '');
+        const myPicStyle = myPic ? `background-image:url('${myPic}');background-size:cover;background-position:center;` : '';
+
+        // Fetch my BBC
+        let myBbcText = '';
+        try {
+            const br = await fetch(`/api/bbc/${myAccount}`);
+            if (br.ok) { const bd = await br.json(); myBbcText = bd.text || ''; _myBbc = myBbcText ? bd : null; }
+        } catch(_) {}
+
+        // Kartu milikku (selalu paling kiri): tampil teks status kalau ada, kalau belum ada jadi ajakan menulis
+        const myCard = `<div class="bbc-card mine ${myBbcText ? '' : 'empty'}" title="@${mediEscape(myAccount)}" onclick="${myBbcText ? 'openMyBbc()' : 'openBbcModal()'}">
+            <div class="friend-bar-avatar-wrap">
+                <div class="friend-bar-avatar" data-fr="${mediEscape(myAccount)}" style="${myPicStyle}"></div>
+                <div class="my-bbc-ring"></div>
+                <div class="my-bbc-plus">+</div>
+            </div>
+            <div class="bbc-card-body">
+                <div class="bbc-card-name">@${mediEscape(myAccount)} (KAMU)</div>
+                <div class="bbc-card-text">${myBbcText ? mediEscape(myBbcText) : 'Tulis status buat teman-temanmu...'}</div>
+                <div class="bbc-card-more">${myBbcText ? 'TAP UNTUK LIHAT / HAPUS' : 'TAP UNTUK MENULIS'}</div>
+            </div>
+        </div>`;
+
+        // SATU request: teman + foto + status online + BBC (dulu 2 request per teman tiap 30 detik)
+        const res = await fetch('/api/friends/overview');
+        if (!res.ok) { bar.innerHTML = myCard; return; }
+        const friends = await res.json();
+
+        if (!Array.isArray(friends) || friends.length === 0) {
+            bar.innerHTML = myCard;
+            return;
+        }
+        const profiles = friends.map(f => ({
+            username: f.username, profilePic: f.profilePic,
+            lastOnline: f.online ? new Date().toISOString() : null,
+            bbc: f.bbc || null
+        }));
+
+        // Only show friends who are online OR have an active BBC
+        const visible = profiles.filter(p => {
+            const diffMins = p.lastOnline ? Math.floor((Date.now() - new Date(p.lastOnline)) / 60000) : 9999;
+            return diffMins < 5 || (p.bbc && p.bbc.text);
+        });
+
+        // Sort: BBC first, then online
+        visible.sort((a, b) => {
+            const aOnline = a.lastOnline && Math.floor((Date.now() - new Date(a.lastOnline)) / 60000) < 5;
+            const bOnline = b.lastOnline && Math.floor((Date.now() - new Date(b.lastOnline)) / 60000) < 5;
+            if (a.bbc && !b.bbc) return -1;
+            if (!a.bbc && b.bbc) return 1;
+            if (aOnline && !bOnline) return -1;
+            if (!aOnline && bOnline) return 1;
+            return 0;
+        });
+
+        const friendCards = visible.map(p => {
+            const picStyle = p.profilePic ? `background-image:url('${mediEscape(p.profilePic)}');background-size:cover;background-position:center;` : '';
+            const diffMins = p.lastOnline ? Math.floor((Date.now() - new Date(p.lastOnline)) / 60000) : 9999;
+            const isOnline = diffMins < 5;
+            const hasBbc = p.bbc && p.bbc.text;
+            const onlineDot = isOnline ? `<div class="friend-online-dot"></div>` : '';
+
+            if (hasBbc) {
+                return `<div class="bbc-card" onclick="openBbcView('${mediJs(p.username)}', '${mediJs(p.bbc.text)}', '${mediJs(p.bbc.createdAt || new Date().toISOString())}')" title="@${mediEscape(p.username)} — tap untuk baca">
+                    <div class="friend-bar-avatar-wrap">
+                        <div class="friend-bar-avatar" data-fr="${mediEscape(p.username)}" style="${picStyle}"></div>
+                        ${onlineDot}
+                    </div>
+                    <div class="bbc-card-body">
+                        <div class="bbc-card-name">${MediIcon.svg('radar')} @${mediEscape(p.username)}${isOnline ? ' · ONLINE' : ''}</div>
+                        <div class="bbc-card-text">${mediEscape(p.bbc.text)}</div>
+                        <div class="bbc-card-more">TAP UNTUK BACA / BALAS</div>
+                    </div>
+                </div>`;
+            }
+            return `<div class="friend-bar-item" onclick="selectChat('${mediJs(p.username)}')" title="@${mediEscape(p.username)} — ONLINE">
+                <div class="friend-bar-avatar-wrap">
+                    <div class="friend-bar-avatar" data-fr="${mediEscape(p.username)}" style="${picStyle}"></div>
+                    ${onlineDot}
+                </div>
+                <span class="friend-bar-label">@${mediEscape(p.username)}</span>
+            </div>`;
+        }).join('');
+
+        // Only update DOM when we have complete data
+        bar.innerHTML = myCard + friendCards;
+
+    } catch(e) {
+        console.error('[FriendsBar] Error:', e);
+        // Don't blank the bar — silently fail, keep existing content
+    }
+}
+loadFriendsBar();
+setInterval(function () { if (!document.hidden) loadFriendsBar(); }, 30000);
+
+// ================================================= //
+// DM SEARCH FILTER
+// ================================================= //
+function filterDmList(query) {
+    const q = query.toLowerCase().trim();
+    const items = document.querySelectorAll('#dm-conv-list .dm-conv-item');
+    items.forEach(item => {
+        const name = item.querySelector('.dm-conv-name')?.textContent?.toLowerCase() || '';
+        item.style.display = (!q || name.includes(q)) ? '' : 'none';
+    });
+}
+
+
+
+// Drag-to-scroll on friends bar
+(function() {
+    const el = document.getElementById('friends-bar-scroll');
+    let isDown = false, startX, scrollLeft;
+    el.addEventListener('mousedown', e => {
+        isDown = true; el.classList.add('grabbing');
+        startX = e.pageX - el.offsetLeft;
+        scrollLeft = el.scrollLeft;
+    });
+    document.addEventListener('mouseup', () => { isDown = false; el.classList.remove('grabbing'); });
+    el.addEventListener('mousemove', e => {
+        if (!isDown) return;
+        const x = e.pageX - el.offsetLeft;
+        el.scrollLeft = scrollLeft - (x - startX);
+    });
+})();
+
+// ================================================= //
+// DM CONVERSATION LIST
+// ================================================= //
+
+function previewOf(m) {
+    if (!m) return '';
+    if (m.text) return m.text.substring(0, 34);
+    if (m.imageUrl) return '▣ Image';
+    if (m.media) return '▣ GIF';
+    if (STICKER_TYPES.includes(m.sticker)) return '◉ Stiker';
+    if (m.ref) return refLabel(m.ref);
+    return '';
+}
+
+async function loadDmList() {
+    try {
+        const res = await fetch(`/api/conversations/${myAccount}`);
+        const convs = await res.json();
+        const list = document.getElementById('dm-conv-list');
+
+        if (!Array.isArray(convs) || convs.length === 0) {
+            list.innerHTML = '<div class="dm-empty">NO CONVERSATIONS YET</div>';
+            return;
+        }
+
+        convCache = {};
+        let totalUnread = 0;
+        const rows = await Promise.all(convs.map(async c => {
+            const other = c.with;  // username, atau 'g:<id>' untuk grup
+            convCache[other] = c;
+            const last = c.lastMessage;
+            const timeStr = last ? formatTime(last.timestamp) : '';
+            const isActive = other === targetUser;
+            const moreBtn = `<button class="dm-more" title="Opsi" data-more="${mediEscape(other)}" onclick="openConvMenu(event, this.dataset.more)">⋮</button>`;
+
+            if (c.isGroup) {
+                const unread = c.unread || 0;
+                totalUnread += unread;
+                let preview = previewOf(last);
+                if (last && !last.system) preview = (last.from === myAccount ? 'Kamu' : '@' + last.from) + ': ' + preview;
+                else if (last && last.system) preview = '@' + last.from + ' ' + last.text;
+                return `<div class="dm-conv-item ${isActive ? 'active' : ''}" onclick="selectChat('${mediJs(other)}')" data-user="${mediEscape(other)}">
+                    <div class="dm-conv-avatar-wrap">${groupAvatarHtml(c.group.avatar, 'dm-conv-avatar')}</div>
+                    <div class="dm-conv-info">
+                        <div class="dm-conv-name">${mediEscape(c.group.name)}</div>
+                        <div class="dm-conv-preview">${mediEscape(preview || 'Grup baru')}</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                        <div class="dm-conv-time">${timeStr}</div>
+                        ${unread > 0 ? `<div class="dm-unread-badge">${mediEscape(unread)}</div>` : ''}
+                    </div>
+                    ${moreBtn}
+                </div>`;
+            }
+
+            // foto & status online sudah ikut di respons /api/conversations — tanpa request per percakapan
+            const pic = c.profilePic !== undefined ? c.profilePic : await getPic(other);
+            if (pic && picCache[other] === undefined) picCache[other] = pic;
+            const picStyle = pic ? `background-image:url('${mediEscape(pic)}');background-size:cover;background-position:center;` : '';
+            const isOnline = c.lastOnline ? (Date.now() - new Date(c.lastOnline)) < 5 * 60000 : false;
+
+            const unread = (last && last.from !== myAccount && last.read === false) ? 1 : 0;
+            totalUnread += unread;
+            const preview = previewOf(last);
+
+            return `<div class="dm-conv-item ${isActive ? 'active' : ''}" onclick="selectChat('${mediJs(other)}')" data-user="${mediEscape(other)}">
+                <div class="dm-conv-avatar-wrap">
+                    <div class="dm-conv-avatar" data-fr="${mediEscape(other)}" style="${picStyle}"></div>
+                    ${isOnline ? '<div class="dm-conv-online-dot"></div>' : ''}
+                </div>
+                <div class="dm-conv-info">
+                    <div class="dm-conv-name">@${mediEscape(other)}</div>
+                    <div class="dm-conv-preview">${mediEscape(preview || '...')}</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                    <div class="dm-conv-time">${timeStr}</div>
+                    ${unread > 0 ? `<div class="dm-unread-badge">${mediEscape(unread)}</div>` : ''}
+                </div>
+                ${moreBtn}
+            </div>`;
+        }));
+
+        list.innerHTML = rows.join('');
+        filterDmList(document.getElementById('dm-search-input').value || '');
+
+        const tot = document.getElementById('dm-unread-total');
+        if (totalUnread > 0) { tot.textContent = totalUnread + ' NEW'; tot.style.display = 'inline'; }
+        else tot.style.display = 'none';
+    } catch(e) { console.error('DM list error:', e); }
+}
+
+loadDmList();
+setInterval(function () { if (!document.hidden) loadDmList(); }, 20000);
+
+// ================================================= //
+// SELECT CHAT
+// ================================================= //
+
+function selectChat(user) {
+    targetUser = user;
+
+    // Bust pic cache for this user so stale pic never bleeds in
+    delete picCache[user];
+
+    // Update URL without reload
+    const url = new URL(window.location);
+    url.searchParams.set('to', user);
+    window.history.pushState({}, '', url);
+
+    // Hide placeholder, show chat
+    document.getElementById('no-chat-placeholder').style.display = 'none';
+    document.getElementById('active-chat-wrap').style.display = 'flex';
+
+    // Mobile: hide DM list, show chat
+    const isMobile = window.innerWidth <= 700;
+    if (isMobile) setMobileChat(true);
+
+    // Mark active in list
+    document.querySelectorAll('.dm-conv-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.user === user);
+    });
+
+    // Load chat
+    curGroup = null;
+    $id('channel-label').textContent = isGroupId(user) ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — END_TO_END';
+    loadTargetProfile();
+    loadHistory();
+}
+
+function backToList() {
+    const isMobile = window.innerWidth <= 700;
+    if (isMobile) {
+        // On mobile, go back to DM list within the page
+        setMobileChat(false);
+        document.getElementById('no-chat-placeholder').style.display = 'flex';
+        document.getElementById('active-chat-wrap').style.display = 'none';
+        targetUser = null;
+        // Clean up URL
+        const url = new URL(window.location);
+        url.searchParams.delete('to');
+        window.history.pushState({}, '', url);
+    } else {
+        // On desktop, navigate to home
+        window.location.href = '/home.html';
+    }
+}
+
+function startNewDm() {
+    const input = document.getElementById('dm-new-input');
+    const user = input.value.trim().replace('@','');
+    if (!user || user.includes(':')) return;
+    input.value = '';
+    selectChat(user);
+}
+
+// If URL has ?to= param, auto open that chat
+if (targetUser) {
+    document.getElementById('no-chat-placeholder').style.display = 'none';
+    document.getElementById('active-chat-wrap').style.display = 'flex';
+    // Mobile: also activate chat area
+    if (window.innerWidth <= 700) setMobileChat(true);
+}
+
+// ================================================= //
+// TARGET PROFILE & STATUS
+// ================================================= //
+
+async function loadTargetProfile() {
+    if (!targetUser) return;
+    const grp = isGroupChat();
+    const avatarTop = document.getElementById('target-avatar');
+    avatarTop.classList.toggle('group', grp);
+    avatarTop.classList.remove('has-img');
+    if (!grp) avatarTop.style.backgroundImage = '';
+    if (grp) { if (window.MediFrames) MediFrames.clear(avatarTop); avatarTop.removeAttribute('data-fr'); } else avatarTop.setAttribute('data-fr', targetUser);
+    avatarTop.innerHTML = grp ? MediIcon.svg('users') : '';
+    document.getElementById('target-prefix').textContent = grp ? '' : '@';
+    document.getElementById('chat-header-left').classList.add('clickable');
+    document.getElementById('channel-label').textContent = grp ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — END_TO_END';
+    if (grp) {
+        avatarTop.style.backgroundImage = '';
+        document.getElementById('target-name').innerText = (convCache[targetUser] && convCache[targetUser].group && convCache[targetUser].group.name) || '...';
+        document.getElementById('chat-status-text').innerText = 'MEMUAT GRUP...';
+        return loadGroupHeader();
+    }
+    document.getElementById('target-name').innerText = targetUser;
+    document.getElementById('chat-status-text').innerText = 'STATUS: ...';
+
+    // ALWAYS clear avatar first — prevents old pic sticking
+    const avatarEl = document.getElementById('target-avatar');
+    avatarEl.style.backgroundImage = '';
+    avatarEl.style.backgroundSize = '';
+    avatarEl.style.backgroundPosition = '';
+
+    try {
+        const res = await fetch(`/api/profile/${targetUser}`);
+        const data = await res.json();
+        if (data.profilePic) {
+            avatarEl.style.backgroundImage = `url('${data.profilePic}')`;
+            avatarEl.style.backgroundSize = 'cover';
+            avatarEl.style.backgroundPosition = 'center';
+        }
+        // Also update picCache so bubbles render correctly
+        picCache[targetUser] = data.profilePic || '';
+
+        const lastOnline = new Date(data.lastOnline);
+        const diffMins = Math.floor((Date.now() - lastOnline) / 60000);
+        let statusText;
+        if (diffMins < 5)          statusText = 'STATUS: ' + MediIcon.dot(true) + 'ONLINE';
+        else if (diffMins < 60)    statusText = `STATUS: ${MediIcon.dot(false)}OFFLINE ${diffMins}M AGO`;
+        else if (diffMins < 1440)  statusText = `STATUS: ${MediIcon.dot(false)}OFFLINE ${Math.floor(diffMins/60)}H AGO`;
+        else                       statusText = `STATUS: ${MediIcon.dot(false)}OFFLINE ${Math.floor(diffMins/1440)}D AGO`;
+        document.getElementById('chat-status-text').innerHTML = statusText;
+    } catch(e) {}
+}
+
+// ================================================= //
+// HELPERS
+// ================================================= //
+
+function formatTime(iso) {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+}
+
+function getStatusTick(msg) {
+    if (!msg || msg.from !== myAccount || msg.system) return '';
+    if (msg.group) {
+        const others = (msg.readBy || []).filter(u => u !== myAccount).length;
+        return others > 0 ? '<span class="msg-status read" title="Dibaca">✓✓</span>' : '<span class="msg-status delivered" title="Terkirim">✓</span>';
+    }
+    if (msg.read)      return '<span class="msg-status read"      title="Dibaca">✓✓</span>';
+    if (msg.delivered) return '<span class="msg-status delivered" title="Terkirim">✓✓</span>';
+    return '<span class="msg-status sent" title="Sent">✓</span>';
+}
+
+const REACTION_EMOJIS = [
+    { type:'like',  src:'/assets/emojies/like.png'  },
+    { type:'love',  src:'/assets/emojies/love.png'  },
+    { type:'laugh', src:'/assets/emojies/laugh.png' },
+    { type:'sad',   src:'/assets/emojies/sad.png'   },
+    { type:'angry', src:'/assets/emojies/angry.png' },
+    { type:'fire',  src:'/assets/emojies/fire.png'  },
+    { type:'skull', src:'/assets/emojies/skull.png' }
+];
+
+function buildReactionsHtml(reactions, msgId) {
+    const grouped = {};
+    (reactions || []).forEach(r => {
+        if (!grouped[r.type]) grouped[r.type] = { count: 0, hasMe: false };
+        grouped[r.type].count++;
+        if (r.username === myAccount) grouped[r.type].hasMe = true;
+    });
+    const chips = Object.entries(grouped).map(([type, data]) => {
+        const src = `/assets/emojies/${type}.png`;
+        return `<span class="msg-reaction-chip ${data.hasMe ? 'mine' : ''}"
+            onclick="quickReact('${mediJs(msgId)}','${type}')"
+            title="${data.count} reaksi">
+            <img src="${mediEscape(src)}" alt="${type}">
+            <span class="react-count">${data.count > 1 ? data.count : ''}</span>
+        </span>`;
+    }).join('');
+    return chips; // just the chips, container rendered in renderBubble
+}
+
+// Teks pesan: link bisa dipencet (dengan peringatan keluar Medi) + kartu pratinjau. Tanpa link-preview.js tetap aman (hanya di-escape).
+function chatText(t) { return window.MediLinks ? MediLinks.format(t, mediEscape, { preview: true }) : mediEscape(t); }
+// kartu pratinjau memuat belakangan dan menambah tinggi: kalau pengguna sedang di dasar chat, tetap tempel di dasar
+let chatStick = true;
+document.addEventListener('DOMContentLoaded', () => {
+    const b = document.getElementById('messages-box'); if (!b) return;
+    b.addEventListener('scroll', () => { chatStick = b.scrollHeight - b.scrollTop - b.clientHeight < 160; }, { passive: true });
+});
+document.addEventListener('medi:link-preview', () => { const b = document.getElementById('messages-box'); if (b && chatStick) b.scrollTop = b.scrollHeight; });
+
+function renderBubble(msg) {
+    if (msg.system) {
+        return `<div class="msg-system" data-msg-id="${mediEscape(msg._id)}">@${mediEscape(msg.from)} ${mediEscape(msg.text)}</div>`;
+    }
+    const isMine = msg.from === myAccount;
+    const isGrpMsg = !!msg.group;
+    const pic = picCache[msg.from] || '';
+    const picStyle = pic ? `background-image:url('${pic}');background-size:cover;background-position:center;` : '';
+    const statusTick = getStatusTick(msg);
+    const msgIdAttr = msg._id ? `data-msg-id="${msg._id}"` : '';
+
+    // Reply preview (if this message is a reply)
+    let replyPreviewHtml = '';
+    if (msg.replyTo && msg.replyTo.msgId) {
+        const replyText = msg.replyTo.imageUrl ? '▣ Gambar' : (msg.replyTo.text || '');
+        const safe = replyText.length > 55 ? replyText.slice(0,55)+'…' : replyText;
+        replyPreviewHtml = `<div class="msg-reply-preview" title="Klik untuk lihat pesan asli">
+            <div class="msg-reply-preview-from">@${mediEscape(msg.replyTo.from)}</div>
+            <div class="msg-reply-preview-text">${mediEscape(safe)}</div>
+        </div>`;
+    }
+
+    // Bubble content
+    let bubbleHtml;
+    const refHtml = refCardHtml(msg.ref, msg);
+    if (msg.imageUrl) {
+        bubbleHtml = `<div class="msg-img-bubble" onclick="openLightbox('${mediJs(msg.imageUrl)}')">
+            <img src="${mediEscape(msg.imageUrl)}" alt="image" loading="lazy">
+        </div>`;
+        if (msg.text) bubbleHtml += `<div class="msg-bubble" style="margin-top:4px;">${chatText(msg.text)}</div>`;
+    } else if (/^https:\/\//i.test(msg.media || '')) {
+        // GIF / gambar dari link (host terdaftar; server memvalidasi, CSP membatasi). Tombol lapor hanya untuk pesan orang lain.
+        const flag = !isMine ? `<button type="button" class="mc-mrep" title="Laporkan GIF/gambar ini" aria-label="Laporkan GIF atau gambar" onclick="event.stopPropagation(); reportChatMedia(this, '${mediJs(msg.media)}')">&#9873;</button>` : '';
+        bubbleHtml = `<div class="msg-img-bubble msg-gif-bubble" onclick="openLightbox('${mediJs(msg.media)}')">
+            <img src="${mediEscape(msg.media)}" alt="GIF" loading="lazy" decoding="async" referrerpolicy="no-referrer">${flag}
+        </div>`;
+        if (msg.text) bubbleHtml += `<div class="msg-bubble" style="margin-top:4px;">${chatText(msg.text)}</div>`;
+    } else {
+        bubbleHtml = msg.text ? `<div class="msg-bubble">${chatText(msg.text)}</div>` : '';
+    }
+    // stiker reaksi (gambar react bawaan Medi) — hanya jenis yang dikenal
+    if (STICKER_TYPES.includes(msg.sticker)) {
+        bubbleHtml += `<div class="msg-sticker"><img src="/assets/emojies/${msg.sticker}.png" alt="${msg.sticker}" draggable="false"></div>`;
+    }
+    bubbleHtml = refHtml + bubbleHtml;
+
+    // Reactions overlay (absolute, bottom-right corner of bubble)
+    const hasReactions = (msg.reactions || []).length > 0;
+    const reactChips = buildReactionsHtml(msg.reactions, msg._id);
+    const reactOverlay = `<div class="msg-reactions-overlay" data-reactions-for="${msg._id}">${reactChips}</div>`;
+
+    // My current reaction
+    const myReact = (msg.reactions || []).find(r => r.username === myAccount);
+
+    // Emoji picker
+    const pickerItems = REACTION_EMOJIS.map(({type, src}) =>
+        `<button class="react-option ${myReact && myReact.type===type ? 'active' : ''}"
+            onclick="doReact('${msg._id}','${type}')" title="${type}">
+            <img src="${mediEscape(src)}" alt="${type}" width="26" height="26">
+        </button>`
+    ).join('');
+
+    // React button shows active reaction or default
+    const reactBtnImg = myReact
+        ? `<img src="/assets/emojies/${myReact.type}.png" alt="${myReact.type}">`
+        : `<img src="/assets/emojies/like.png" alt="react">`;
+
+    // Reply SVG
+    const replySvg = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" stroke="#555" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+
+    // Safe attrs for data-* (escapes quotes / < > in values)
+    const escAttr = s => String(s)
+        .replace(/&/g,'&amp;')
+        .replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;')
+        .replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;');
+
+    const replyText = msg.imageUrl ? '▣ Gambar' : (msg.text || (msg.media ? '▣ GIF' : '') || (STICKER_TYPES.includes(msg.sticker) ? 'Stiker' : '') || refLabel(msg.ref) || '');
+
+    // Unsend SVG (trash icon)
+    const unsendSvg = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="13" height="13">
+        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="#c00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+
+    // Action row
+    const unsendBtn = isMine ? `<button class="msg-reply-btn" style="border-color:#fcc;"
+            onclick="openUnsend('${mediJs(msg._id)}','${mediJs(replyText)}')"
+            title="Unsend">${unsendSvg}</button>` : '';
+
+    const reportSvg = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="13" height="13">
+        <path d="M5 21V4M5 4h12l-2 4 2 4H5" stroke="#555" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+    const reportBtn = (!isMine && !msg.system) ? `<button class="msg-reply-btn" onclick="reportChatMessage('${mediJs(msg._id)}')"
+            title="Laporkan pesan ini" aria-label="Laporkan pesan ini">${reportSvg}</button>` : '';
+
+    const actionRow = `<div class="msg-action-row">
+        ${unsendBtn}
+        ${reportBtn}
+        <button class="msg-reply-btn"
+            data-reply-id="${escAttr(msg._id)}"
+            data-reply-from="${escAttr(msg.from)}"
+            data-reply-text="${escAttr(replyText)}"
+            data-reply-imgurl="${escAttr(msg.imageUrl || '')}"
+            onclick="handleReplyClick(this)"
+            title="Reply">
+            ${replySvg}
+        </button>
+        <div class="msg-react-wrap">
+            <button class="msg-react-btn" onclick="togglePicker(event,'${msg._id}')" title="React">
+                ${reactBtnImg}
+            </button>
+            <div class="react-picker" id="picker-${msg._id}">${pickerItems}</div>
+        </div>
+    </div>`;
+
+    return `<div class="msg-row ${isMine ? 'mine' : ''} ${isGrpMsg && !isMine ? 'has-sender' : ''}" ${msgIdAttr}
+        data-msg-from="${escAttr(msg.from)}"
+        data-reply-id="${escAttr(msg._id)}"
+        data-reply-from="${escAttr(msg.from)}"
+        data-reply-text="${escAttr(replyText)}"
+        data-reply-imgurl="${escAttr(msg.imageUrl || '')}">
+        <div class="swipe-reply-hint">↩</div>
+        <div class="msg-avatar" data-fr="${escAttr(msg.from)}" data-profile="${escAttr(msg.from)}" title="Lihat profil @${escAttr(msg.from)}" role="link" style="${picStyle}"></div>
+        <div class="msg-content-wrap">
+            ${isGrpMsg && !isMine ? `<div class="msg-sender" data-profile="${escAttr(msg.from)}" role="link">@${mediEscape(msg.from)}</div>` : ''}
+            <div class="msg-bubble-outer">
+                <div class="msg-bubble-wrap">
+                    ${replyPreviewHtml}
+                    ${bubbleHtml}
+                    <div class="msg-reactions-overlay" data-reactions-for="${msg._id}">${reactChips}</div>
+                </div>
+            </div>
+            ${actionRow}
+            <div class="msg-time">
+                <span>${formatTime(msg.timestamp)}</span>
+                ${statusTick}
+            </div>
+        </div>
+    </div>`;
+}
+
+// Handle browser back button
+window.addEventListener('popstate', () => {
+    const p = new URLSearchParams(window.location.search);
+    const to = p.get('to');
+    if (!to) {
+        // Back was pressed with no ?to= → go to home
+        window.location.href = '/home.html';
+    } else {
+        selectChat(to);
+    }
+});
+
+// ================================================= //
+// LOAD HISTORY
+// ================================================= //
+
+async function loadHistory() {
+    if (!targetUser) return;
+
+    // Clear immediately — don't wait for fetch, prevents old messages showing
+    const box = document.getElementById('messages-box');
+    box.innerHTML = '<div class="empty-state">LOADING...</div>';
+
+    const grp = isGroupChat();
+    const forTarget = targetUser;
+    await getPic(myAccount);
+    if (!grp) await getPic(targetUser);
+    try {
+        const res = await fetch(grp ? `/api/groups/${gidOf(targetUser)}/messages` : `/api/messages/${myAccount}/${targetUser}`);
+        const msgs = await res.json();
+        if (forTarget !== targetUser) return; // pindah chat saat memuat
+        if (!Array.isArray(msgs)) { box.innerHTML = '<div class="empty-state">GAGAL MEMUAT</div>'; return; }
+        if (grp) await Promise.all([...new Set(msgs.filter(m => !m.system).map(m => m.from))].map(u => getPic(u)));
+        if (forTarget !== targetUser) return;
+        if (msgs.length === 0) {
+            box.innerHTML = '<div class="empty-state">NO_MESSAGES_YET<br>SAY SOMETHING</div>';
+            return;
+        }
+        box.innerHTML = msgs.map(renderBubble).join('');
+        box.scrollTop = box.scrollHeight;
+        markAsRead();
+    } catch(e) { console.error('Gagal load history:', e); }
+}
+
+// ================================================= //
+// SOCKET EVENTS
+// ================================================= //
+
+socket.on('receive_message', async (msg) => {
+    const relevant = msg.group
+        ? ('g:' + msg.group === targetUser)
+        : ((msg.from === myAccount && msg.to === targetUser) || (msg.from === targetUser && msg.to === myAccount));
+    if (!relevant) {
+        loadDmList(); // Update unread count
+        return;
+    }
+    if (!msg.system) await getPic(msg.from);
+    const box = document.getElementById('messages-box');
+    const empty = box.querySelector('.empty-state');
+    if (empty) empty.remove();
+    box.innerHTML += renderBubble(msg);
+    box.scrollTop = box.scrollHeight;
+    if (msg.group ? (msg.from !== myAccount && !msg.system) : msg.from === targetUser) markAsRead();
+    loadDmList();
+});
+
+socket.on('messages_read_by', ({ by }) => {
+    if (by !== targetUser) return;
+    document.querySelectorAll('.msg-row.mine .msg-status').forEach(el => {
+        el.className = 'msg-status read';
+        el.title = 'Dibaca';
+        el.textContent = '✓✓';
+    });
+});
+
+socket.on('message_status', ({ msgId, delivered, read }) => {
+    const row = document.querySelector(`[data-msg-id="${msgId}"]`);
+    if (!row) return;
+    const tick = row.querySelector('.msg-status');
+    if (!tick) return;
+    if (read)      { tick.className = 'msg-status read';      tick.textContent = '✓✓'; tick.title = 'Dibaca'; }
+    else if (delivered) { tick.className = 'msg-status delivered'; tick.textContent = '✓✓'; tick.title = 'Terkirim'; }
+});
+
+socket.on('message_reacted', ({ msgId, reactions }) => {
+    const overlay = document.querySelector(`[data-reactions-for="${msgId}"]`);
+    const row = document.querySelector(`[data-msg-id="${msgId}"]`);
+
+    // Rebuild chips inside overlay — display toggled by CSS :not(:empty)
+    if (overlay) {
+        overlay.innerHTML = buildReactionsHtml(reactions, msgId);
+    }
+
+    // Update picker active states
+    const picker = document.getElementById(`picker-${msgId}`);
+    const myReact = (reactions || []).find(r => r.username === myAccount);
+    if (picker) {
+        picker.querySelectorAll('.react-option').forEach(btn => {
+            btn.classList.toggle('active', !!(myReact && myReact.type === btn.getAttribute('title')));
+        });
+    }
+
+    // Update react button icon
+    if (row) {
+        const reactBtn = row.querySelector('.msg-react-btn');
+        if (reactBtn) {
+            const src = myReact ? `/assets/emojies/${myReact.type}.png` : '/assets/emojies/like.png';
+            reactBtn.innerHTML = `<img src="${mediEscape(src)}" alt="${myReact ? myReact.type : 'react'}">`;
+        }
+    }
+});
+
+// ================================================= //
+// UNSEND MESSAGE
+// ================================================= //
+
+let unsendTargetId = null;
+
+function openUnsend(msgId, previewText) {
+    unsendTargetId = msgId;
+    document.getElementById('unsend-preview-text').textContent = previewText || '▣ Gambar';
+    document.getElementById('unsend-modal').classList.add('open');
+}
+
+function closeUnsend() {
+    unsendTargetId = null;
+    document.getElementById('unsend-modal').classList.remove('open');
+}
+
+async function confirmUnsend() {
+    if (!unsendTargetId) return;
+    try {
+        const res = await fetch(`/api/messages/${unsendTargetId}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount })
+        });
+        if (!res.ok) { const d = await res.json(); alert(d.error || 'Gagal hapus!'); }
+    } catch(e) { console.error(e); }
+    closeUnsend();
+}
+
+socket.on('message_deleted', ({ msgId }) => {
+    const row = document.querySelector(`[data-msg-id="${msgId}"]`);
+    if (!row) return;
+    // Fade out then remove
+    row.style.transition = 'opacity .3s, transform .3s';
+    row.style.opacity = '0';
+    row.style.transform = 'scale(.95)';
+    setTimeout(() => row.remove(), 300);
+    loadDmList();
+});
+
+// ================================================= //
+// SEARCH MESSAGES
+// ================================================= //
+
+let searchMatches = [];
+let searchIdx = 0;
+
+function toggleMsgSearch() {
+    const bar = document.getElementById('msg-search-bar');
+    const isOpen = bar.classList.contains('open');
+    if (isOpen) {
+        closeMsgSearch();
+    } else {
+        bar.classList.add('open');
+        setTimeout(() => document.getElementById('msg-search-input').focus(), 80);
+    }
+}
+
+function closeMsgSearch() {
+    document.getElementById('msg-search-bar').classList.remove('open');
+    document.getElementById('msg-search-input').value = '';
+    document.getElementById('msg-search-results').textContent = '';
+    // Remove all highlights
+    document.querySelectorAll('.msg-row.search-highlight').forEach(r => r.classList.remove('search-highlight'));
+    searchMatches = [];
+    searchIdx = 0;
+}
+
+let searchDebounce;
+async function searchMessages(q) {
+    clearTimeout(searchDebounce);
+    document.querySelectorAll('.msg-row.search-highlight').forEach(r => r.classList.remove('search-highlight'));
+    if (!q.trim()) { document.getElementById('msg-search-results').textContent = ''; return; }
+    searchDebounce = setTimeout(async () => {
+        try {
+            const res = await fetch(isGroupChat() ? `/api/groups/${gidOf(targetUser)}/search?q=${encodeURIComponent(q)}` : `/api/messages/search/${myAccount}/${targetUser}?q=${encodeURIComponent(q)}`);
+            const msgs = await res.json();
+            searchMatches = msgs.map(m => m._id);
+            searchIdx = 0;
+            const count = searchMatches.length;
+            document.getElementById('msg-search-results').textContent = count ? `${count} RESULT${count>1?'S':''}` : 'NO RESULT';
+            if (count > 0) jumpToSearchResult(0);
+        } catch(e) {}
+    }, 300);
+}
+
+function jumpToSearchResult(idx) {
+    document.querySelectorAll('.msg-row.search-highlight').forEach(r => r.classList.remove('search-highlight'));
+    if (!searchMatches.length) return;
+    const msgId = searchMatches[idx];
+    const row = document.querySelector(`[data-msg-id="${msgId}"]`);
+    if (row) {
+        row.classList.add('search-highlight');
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
+// ================================================= //
+// SWIPE TO REPLY (touch)
+// ================================================= //
+
+(function initSwipeReply() {
+    const SWIPE_THRESHOLD = 60; // px to trigger reply
+    let touchStartX = 0, touchStartY = 0;
+    let activeRow = null, activeWrap = null;
+    let triggered = false;
+
+    document.getElementById('messages-box').addEventListener('touchstart', e => {
+        const row = e.target.closest('.msg-row');
+        if (!row) return;
+        activeRow = row;
+        activeWrap = row.querySelector('.msg-content-wrap');
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        triggered = false;
+        if (activeWrap) activeWrap.classList.add('swiping');
+    }, { passive: true });
+
+    document.getElementById('messages-box').addEventListener('touchmove', e => {
+        if (!activeRow || !activeWrap) return;
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = e.touches[0].clientY - touchStartY;
+        // Only horizontal swipe
+        if (Math.abs(dy) > Math.abs(dx)) { resetSwipe(); return; }
+        const isMine = activeRow.classList.contains('mine');
+        // Mine swipes left (negative dx), theirs swipes right (positive dx)
+        const valid = isMine ? dx < 0 : dx > 0;
+        if (!valid) { resetSwipe(); return; }
+        const dist = Math.min(Math.abs(dx), SWIPE_THRESHOLD);
+        const translate = isMine ? -dist : dist;
+        activeWrap.style.transform = `translateX(${translate}px)`;
+        activeRow.classList.toggle('swipe-ready', dist >= SWIPE_THRESHOLD * 0.7);
+        if (dist >= SWIPE_THRESHOLD && !triggered) {
+            triggered = true;
+            // Trigger haptic if available
+            if (navigator.vibrate) navigator.vibrate(30);
+            const btn = activeRow.querySelector('.msg-reply-btn[data-reply-id]');
+            if (btn) handleReplyClick(btn);
+            resetSwipe();
+        }
+    }, { passive: true });
+
+    document.getElementById('messages-box').addEventListener('touchend', () => resetSwipe(), { passive: true });
+
+    function resetSwipe() {
+        if (activeWrap) {
+            activeWrap.classList.remove('swiping');
+            activeWrap.style.transform = '';
+        }
+        if (activeRow) activeRow.classList.remove('swipe-ready');
+        activeRow = null;
+        activeWrap = null;
+    }
+})();
+
+// Typing
+let typingTimer;
+document.getElementById('msg-input').addEventListener('input', () => {
+    if (!targetUser) return;
+    socket.emit('typing', { from: myAccount, to: targetUser });
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+        socket.emit('stop_typing', { from: myAccount, to: targetUser });
+    }, 2000);
+});
+
+// Stop typing when input loses focus (user taps elsewhere / switches tab)
+document.getElementById('msg-input').addEventListener('blur', () => {
+    if (!targetUser) return;
+    clearTimeout(typingTimer);
+    socket.emit('stop_typing', { from: myAccount, to: targetUser });
+});
+
+const typingMatches = (from, group) => group ? ('g:' + group === targetUser) : (from === targetUser);
+socket.on('user_typing', ({ from, group }) => {
+    if (!typingMatches(from, group)) return;
+    const indicator = document.getElementById('typing-indicator');
+    document.getElementById('typing-who').textContent = from;
+    indicator.style.display = 'flex';
+    document.getElementById('messages-box').scrollTop = 9999;
+});
+
+socket.on('user_stop_typing', ({ from, group }) => {
+    if (!typingMatches(from, group)) return;
+    document.getElementById('typing-indicator').style.display = 'none';
+});
+
+// ================================================= //
+// MARK AS READ
+// ================================================= //
+
+async function markAsRead() {
+    if (!targetUser) return;
+    if (isGroupChat()) {
+        const gid = gidOf(targetUser);
+        await fetch(`/api/groups/${gid}/read`, { method: 'POST' }).catch(_=>{});
+        socket.emit('message_read', { group: gid });
+        loadDmList();
+        return;
+    }
+    await fetch('/api/messages/mark-read', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ from: targetUser, to: myAccount })
+    }).catch(_=>{});
+    socket.emit('message_read', { from: targetUser, to: myAccount });
+}
+
+// ================================================= //
+// IMAGE UPLOAD — IG STYLE
+// ================================================= //
+
+let selectedImageFile = null;
+let selectedImageBase64 = null;
+
+// ================================================= //
+// REPLY STATE
+// ================================================= //
+
+let replyState = null; // { msgId, from, text, imageUrl }
+
+// Called by the reply button via data-* attributes (avoids quote-escaping bugs)
+function handleReplyClick(btn) {
+    const msgId   = btn.getAttribute('data-reply-id');
+    const from    = btn.getAttribute('data-reply-from');
+    const text    = btn.getAttribute('data-reply-text');
+    const imgUrl  = btn.getAttribute('data-reply-imgurl') || null;
+    setReplyTo(msgId, from, text, imgUrl);
+}
+
+function setReplyTo(msgId, from, text, imageUrl) {
+    replyState = { msgId, from, text, imageUrl: imageUrl || null };
+    document.getElementById('reply-bar-from').textContent = `Membalas @${from}`;
+    document.getElementById('reply-bar-text').textContent = imageUrl ? '▣ Gambar' : text;
+    document.getElementById('reply-bar').classList.add('open');
+    document.getElementById('msg-input').focus();
+    closeAllPickers();
+}
+
+function cancelReply() {
+    replyState = null;
+    document.getElementById('reply-bar').classList.remove('open');
+}
+
+// ================================================= //
+// REACT STATE
+// ================================================= //
+
+function togglePicker(e, msgId) {
+    e.stopPropagation();
+    const picker = document.getElementById(`picker-${msgId}`);
+    const isOpen = picker.classList.contains('open');
+    closeAllPickers();
+    if (!isOpen) picker.classList.add('open');
+}
+
+function closeAllPickers() {
+    document.querySelectorAll('.react-picker.open').forEach(p => p.classList.remove('open'));
+}
+
+document.addEventListener('click', closeAllPickers);
+
+function doReact(msgId, reactionType) {
+    socket.emit('react_message', { msgId, username: myAccount, reactionType, otherUser: targetUser });
+    closeAllPickers();
+}
+
+function quickReact(msgId, reactionType) {
+    socket.emit('react_message', { msgId, username: myAccount, reactionType, otherUser: targetUser });
+}
+
+function handleImageSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        alert('Pilih file gambar!');
+        return;
+    }
+    selectedImageFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+        selectedImageBase64 = e.target.result;
+        document.getElementById('img-preview-thumb').src = selectedImageBase64;
+        document.getElementById('img-preview-bar').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+    // Reset input so same file can be picked again
+    event.target.value = '';
+}
+
+function clearImagePreview() {
+    selectedImageFile = null;
+    selectedImageBase64 = null;
+    document.getElementById('img-preview-bar').style.display = 'none';
+    document.getElementById('img-preview-thumb').src = '';
+}
+
+// ================================================= //
+// SEND MESSAGE (text + optional image)
+// ================================================= //
+
+async function sendMessage() {
+    if (!targetUser) return;
+    const input = document.getElementById('msg-input');
+    const text = input.value.trim();
+    if (!text && !selectedImageFile) return;
+
+    socket.emit('stop_typing', { from: myAccount, to: targetUser });
+
+    const replyData = replyState
+        ? { msgId: replyState.msgId, from: replyState.from, text: replyState.text, imageUrl: replyState.imageUrl || null }
+        : null;
+
+    if (selectedImageFile) {
+        try {
+            const formData = new FormData();
+            formData.append('image', selectedImageFile);
+            formData.append('from', myAccount);
+            formData.append('to', targetUser);
+            if (text) formData.append('text', text);
+            if (replyData) formData.append('replyTo', JSON.stringify(replyData));
+
+            const res = await fetch('/api/messages/image', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (res.ok) {
+                clearImagePreview();
+                cancelReply();
+                input.value = '';
+                return;
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert('Gagal kirim gambar: ' + (err.error || res.status));
+                return;
+            }
+        } catch(e) {
+            alert('Gagal kirim gambar. Cek koneksi!');
+            return;
+        }
+    }
+
+    socket.emit('send_message', {
+        from: myAccount,
+        to: targetUser,
+        text: text,
+        replyTo: replyData
+    });
+
+    cancelReply();
+    input.value = '';
+}
+
+// ================================================= //
+// GIF (pemilih Medi GIFs dipakai bersama komentar)
+// ================================================= //
+
+function pickChatGif() {
+    if (!targetUser) { chatToast('Pilih chat dulu ya.'); return; }
+    if (!window.MediComments || !MediComments.pickGif) { chatToast('Pemilih GIF belum siap, coba lagi.'); return; }
+    MediComments.pickGif(function (url) {
+        // GIF langsung terkirim sebagai pesan sendiri (teks yang sedang diketik tidak ikut hilang)
+        const replyData = replyState
+            ? { msgId: replyState.msgId, from: replyState.from, text: replyState.text, imageUrl: replyState.imageUrl || null }
+            : null;
+        socket.emit('stop_typing', { from: myAccount, to: targetUser });
+        socket.emit('send_message', { from: myAccount, to: targetUser, text: '', media: url, replyTo: replyData });
+        cancelReply();
+    });
+}
+
+function reportChatMessage(msgId) {
+    return window.mediReport({ title: 'LAPOR PESAN', text: 'Kenapa pesan ini kamu laporkan? (pengirimnya tidak diberi tahu)', url: '/api/messages/' + encodeURIComponent(msgId) + '/report' });
+}
+function reportChatMedia(btn, url) {
+    if (window.MediComments && MediComments.reportMedia) MediComments.reportMedia(btn, url);
+}
+
+// ================================================= //
+// IMAGE LIGHTBOX
+// ================================================= //
+
+function openLightbox(src) {
+    document.getElementById('img-lightbox-img').src = src;
+    document.getElementById('img-lightbox').classList.add('open');
+}
+
+function closeLightbox() {
+    document.getElementById('img-lightbox').classList.remove('open');
+    document.getElementById('img-lightbox-img').src = '';
+}
+
+// ================================================= //
+// INIT CHAT IF URL HAS ?to=
+// ================================================= //
+
+if (targetUser) {
+    loadTargetProfile();
+    loadHistory();
+}
+</script>
+
+<script src="/comments.js"></script>
+<script src="/notif-client.js"></script>
+</body>
+</html>

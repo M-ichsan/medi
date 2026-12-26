@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>MEDI - Login</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+
+<style>
+/* ================================================= */
+/* RESET */
+/* ================================================= */
+:root{
+    --bg:var(--ms-g-060606,#060606);
+    --panel:var(--ms-g-ececec,#ececec);
+    --line:var(--ms-line,#111111);
+    --soft:var(--ms-g-777777,#777777);
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+/* ================================================= */
+/* BODY */
+/* ================================================= */
+body{
+    background-color:var(--ms-gbg-050505,#050505);
+    background-image: radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px);
+    background-size:22px 22px;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+    overflow-x:hidden;
+    font-family:var(--ms-font-mono,'VT323',monospace);
+}
+
+body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0px, rgba(255,255,255,.02) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    mix-blend-mode:overlay;
+}
+
+/* ================================================= */
+/* MAIN & PANELS */
+/* ================================================= */
+.main-container{
+    display:flex;
+    gap:20px;
+    align-items:center;
+    justify-content:center;
+    flex-wrap:wrap;
+    max-width:1100px;
+    width:100%;
+}
+
+.cyber-panel{
+    position:relative;
+    background:var(--panel);
+    padding:22px;
+    overflow:hidden;
+    clip-path:polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+    box-shadow: 6px 6px 0 var(--ms-shadow,#111111), inset 0 0 0 1px var(--ms-white,#ffffff);
+    isolation:isolate;
+}
+
+.cyber-panel::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 20px, rgba(0,0,0,.04) 21px);
+    pointer-events:none;
+}
+
+.cyber-panel::after{
+    content:"+ + +";
+    position:absolute;
+    top:10px;
+    right:14px;
+    font-size:.7rem;
+    color:var(--ms-gt-888888,#888888);
+    letter-spacing:2px;
+}
+
+/* ================================================= */
+/* BRAND PANEL */
+/* ================================================= */
+.brand-panel{
+    width:320px;
+}
+
+.brand-panel h1{
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    font-size:5rem;
+    line-height:.8;
+    letter-spacing:-6px;
+    margin:0;
+    font-weight:900;
+}
+
+.subtitle{
+    margin-top:8px;
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    font-size:.75rem;
+    line-height:1.5;
+    letter-spacing:2px;
+    color:var(--ms-gt-444444,#444444);
+    border-bottom:1px dashed var(--ms-gb-999999,#999999);
+    padding-bottom:12px;
+}
+
+.tech-details{
+    margin-top:16px;
+    display:flex;
+    justify-content:space-between;
+    font-size:1rem;
+    border-top:1px dashed var(--ms-gb-999999,#999999);
+    padding-top:10px;
+    color:var(--ms-gt-444444,#444444);
+}
+
+.barcode{
+    position:relative;
+    height:70px;
+    width:100%;
+    margin-top:18px;
+    border:2px solid var(--ms-line,#111111);
+    background: repeating-linear-gradient(90deg, var(--ms-black,#000000) 0px, var(--ms-black,#000000) 2px, var(--ms-surface,#ffffff) 2px, var(--ms-surface,#ffffff) 3px, var(--ms-black,#000000) 3px, var(--ms-black,#000000) 5px, var(--ms-surface,#ffffff) 5px, var(--ms-surface,#ffffff) 7px, var(--ms-black,#000000) 7px, var(--ms-black,#000000) 10px, var(--ms-surface,#ffffff) 10px, var(--ms-surface,#ffffff) 13px);
+    overflow:visible;
+}
+
+.barcode::after{
+    content:"✦";
+    position:absolute;
+    right:-16px;
+    top:50%;
+    transform:translateY(-50%) rotate(12deg);
+    font-size:2rem;
+    background: linear-gradient(180deg, var(--ms-surface,#ffffff), var(--ms-gbg-888888,#888888), var(--ms-black,#000000), var(--ms-surface,#ffffff));
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    filter:drop-shadow(2px 2px 0 var(--ms-black,#000000));
+}
+
+.tech-row{
+    display:flex;
+    gap:6px;
+    margin-top:14px;
+}
+
+.tech-box{
+    width:18px;
+    height:18px;
+    border:1px solid var(--ms-line,#111111);
+    background:var(--ms-gbg-d9d9d9,#d9d9d9);
+}
+
+/* ================================================= */
+/* LOGIN PANEL */
+/* ================================================= */
+.login-capsule{
+    width:420px;
+}
+
+.login-capsule h2{
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    font-size:2.4rem;
+    line-height:.9;
+    letter-spacing:-2px;
+    margin:0;
+    border-bottom:2px dashed var(--ms-gb-888888,#888888);
+    padding-bottom:14px;
+}
+
+/* ================================================= */
+/* INPUTS */
+/* ================================================= */
+.input-group{
+    margin-top:22px;
+}
+
+.input-group label{
+    display:flex;
+    justify-content:space-between;
+    font-size:1rem;
+    margin-bottom:8px;
+    color:var(--ms-gt-555555,#555555);
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    letter-spacing:1px;
+}
+
+.input-wrapper{
+    position:relative;
+    background:var(--ms-dark,#111111);
+    padding:2px;
+    clip-path:polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.input-wrapper::after{
+    content:"";
+    position:absolute;
+    top:0;
+    right:0;
+    width:12px;
+    height:12px;
+    background:var(--ms-dark,#111111);
+    clip-path:polygon(100% 0,0 100%,100% 100%);
+}
+
+.input-wrapper input{
+    width:100%;
+    border:none;
+    outline:none;
+    background:var(--ms-gbg-f6f6f6,#f6f6f6);
+    padding:14px;
+    font-size:1.4rem;
+    font-family:var(--ms-font-mono,'VT323',monospace);
+    clip-path:polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+
+.input-wrapper input::placeholder{
+    color:var(--ms-gt-999999,#999999);
+}
+
+/* ================================================= */
+/* BUTTON */
+/* ================================================= */
+.btn{
+    width:100%;
+    margin-top:18px;
+    padding:15px;
+    border:none;
+    cursor:pointer;
+    background:var(--ms-dark,#111111);
+    color:var(--ms-on-dark,#ffffff);
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    font-size:.8rem;
+    letter-spacing:3px;
+    clip-path:polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+    transition:.15s ease;
+}
+
+.btn:hover{
+    transform:translate(2px,2px);
+    background:var(--ms-gbg-2a2a2a,#2a2a2a);
+}
+
+/* ================================================= */
+/* SMALL INFO */
+/* ================================================= */
+.system-info{
+    margin-top:16px;
+    border-top:1px dashed var(--ms-gb-999999,#999999);
+    padding-top:12px;
+    font-size:1rem;
+    line-height:1.5;
+    color:var(--ms-gt-444444,#444444);
+}
+
+/* ================================================= */
+/* RESPONSIVE */
+/* ================================================= */
+@media(max-width:768px){
+    .main-container{ flex-direction:column; }
+    .brand-panel, .login-capsule{ width:100%; }
+    .brand-panel h1{ font-size:4rem; }
+    .login-capsule h2{ font-size:2rem; }
+}
+
+/* PASSWORD EYE */
+.password-wrapper{
+    position:relative;
+}
+
+.toggle-password{
+    position:absolute;
+    right:14px;
+    top:50%;
+    transform:translateY(-50%);
+    border:none;
+    background:none;
+    cursor:pointer;
+    font-size:1.2rem;
+    color:var(--ms-gt-444444,#444444);
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+    z-index:5;
+    transition:.15s ease;
+}
+
+.toggle-password:hover{
+    transform:translateY(-50%) scale(1.15);
+    color:var(--ms-tblack,#000000);
+}
+
+/* ================================================= */
+/* CAPTCHA */
+/* ================================================= */
+.captcha-wrap {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 2px solid var(--ms-line,#111111);
+    padding: 12px 14px;
+    background: var(--ms-gbg-f6f6f6,#f6f6f6);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+}
+.captcha-wrap:hover {
+    background: var(--ms-gbg-eeeeee,#eeeeee);
+}
+.captcha-box {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--ms-line,#111111);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ms-surface,#ffffff);
+    font-size: 1.1rem;
+    transition: background .2s;
+}
+.captcha-box.checked {
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+}
+.captcha-label {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .6rem;
+    letter-spacing: 1px;
+    color: var(--ms-gt-444444,#444444);
+    flex: 1;
+}
+.captcha-badge {
+    font-size: .55rem;
+    color: var(--ms-gt-888888,#888888);
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    text-align: right;
+    line-height: 1.4;
+}
+
+/* ================================================= */
+/* CAPTCHA SCAN OVERLAY — Y2K BRUTAL BNW */
+/* ================================================= */
+
+.scan-overlay{
+
+    display:none;
+
+    position:fixed;
+
+    inset:0;
+
+    background:
+    rgba(0,0,0,.82);
+
+    backdrop-filter:
+    blur(6px)
+    grayscale(.2);
+
+    z-index:99999;
+
+    justify-content:center;
+
+    align-items:center;
+
+    overflow:hidden;
+}
+
+/* active */
+
+.scan-overlay.active{
+
+    display:flex;
+}
+
+/* ================================================= */
+/* SCAN BOX */
+/* ================================================= */
+
+.scan-box{
+
+    width:420px;
+
+    max-width:92%;
+
+    position:relative;
+
+    background:
+    linear-gradient(
+    180deg,
+    var(--ms-gbg-f4f4f4,#f4f4f4),
+    var(--ms-gbg-d8d8d8,#d8d8d8));
+
+    border:
+    2px solid var(--ms-line,#111111);
+
+    padding:
+    32px
+    34px;
+
+    overflow:hidden;
+
+    clip-path:polygon(
+    18px 0,
+    100% 0,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    0 100%,
+    0 18px);
+
+    box-shadow:
+    10px 10px 0 var(--ms-shadow,#111111),
+    inset 0 0 0 1px var(--ms-white,#ffffff);
+
+    isolation:isolate;
+
+    animation:
+    scanBoxEnter .35s ease;
+}
+
+/* techno lines */
+
+.scan-box::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 18px,
+    rgba(0,0,0,.035) 19px);
+
+    pointer-events:none;
+}
+
+/* floating label */
+
+.scan-box::after{
+
+    content:"CAPTCHA_SECURITY_LAYER";
+
+    position:absolute;
+
+    top:12px;
+    right:16px;
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:.45rem;
+
+    letter-spacing:2px;
+
+    color:var(--ms-gt-666666,#666666);
+
+    pointer-events:none;
+}
+
+/* ================================================= */
+/* SCANLINE */
+/* ================================================= */
+
+.scan-line{
+
+    position:absolute;
+
+    left:0;
+    right:0;
+
+    height:3px;
+
+    background:
+    linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,.9),
+    transparent);
+
+    box-shadow:
+    0 0 12px rgba(255,255,255,.45);
+
+    animation:
+    scanline 2s linear infinite;
+
+    z-index:3;
+}
+
+@keyframes scanline{
+
+    0%{
+
+        top:-10%;
+        opacity:0;
+    }
+
+    10%{
+
+        opacity:1;
+    }
+
+    100%{
+
+        top:110%;
+        opacity:0;
+    }
+}
+
+/* ================================================= */
+/* TITLE */
+/* ================================================= */
+
+.scan-title{
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:.68rem;
+
+    letter-spacing:4px;
+
+    color:var(--ms-ink,#111111);
+
+    text-align:center;
+
+    margin-bottom:26px;
+
+    position:relative;
+
+    text-transform:uppercase;
+}
+
+/* chrome underline */
+
+.scan-title::after{
+
+    content:"";
+
+    position:absolute;
+
+    left:50%;
+    bottom:-10px;
+
+    width:90px;
+    height:2px;
+
+    background:var(--ms-dark,#111111);
+
+    transform:translateX(-50%);
+
+    box-shadow:
+    2px 2px 0 var(--ms-g-777777,#777777);
+}
+
+/* ================================================= */
+/* STEP */
+/* ================================================= */
+
+.scan-step{
+
+    position:relative;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:12px;
+
+    min-height:48px;
+
+    margin:8px 0;
+
+    padding:
+    12px
+    14px;
+
+    background:
+    rgba(255,255,255,.45);
+
+    border:
+    2px solid var(--ms-line,#111111);
+
+    color:var(--ms-gt-555555,#555555);
+
+    font-family:var(--ms-font-mono,'VT323',monospace);
+
+    font-size:1.15rem;
+
+    letter-spacing:.5px;
+
+    opacity:0;
+
+    transform:
+    translateY(8px);
+
+    transition:
+    opacity .25s ease,
+    transform .25s ease,
+    background .25s ease;
+
+    clip-path:polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px);
+
+    box-shadow:
+    3px 3px 0 var(--ms-shadow,#111111);
+
+    overflow:hidden;
+}
+
+/* tiny techno lines */
+
+.scan-step::after{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    0deg,
+    rgba(255,255,255,.05) 0px,
+    rgba(255,255,255,.05) 1px,
+    transparent 1px,
+    transparent 3px);
+
+    pointer-events:none;
+}
+
+/* visible */
+
+.scan-step.visible{
+
+    opacity:1;
+
+    transform:
+    translateY(0);
+
+    color:var(--ms-ink,#111111);
+}
+
+/* done */
+
+.scan-step.done{
+
+    background:
+    linear-gradient(
+    180deg,
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-e3e3e3,#e3e3e3));
+
+    color:var(--ms-ink,#111111);
+}
+
+/* left icon */
+
+.scan-step::before{
+
+    content:"◉";
+
+    font-size:.7rem;
+
+    color:var(--ms-gt-777777,#777777);
+
+    flex-shrink:0;
+}
+
+/* visible icon */
+
+.scan-step.visible:not(.done)::before{
+
+    content:">";
+
+    color:var(--ms-ink,#111111);
+}
+
+/* done icon */
+
+.scan-step.done::before{
+
+    content:"✓";
+
+    color:var(--ms-ink,#111111);
+
+    font-weight:bold;
+}
+
+/* ================================================= */
+/* RESULT */
+/* ================================================= */
+
+.scan-result{
+
+    margin-top:24px;
+
+    padding-top:18px;
+
+    border-top:
+    1px dashed var(--ms-gb-777777,#777777);
+
+    text-align:center;
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:.62rem;
+
+    letter-spacing:3px;
+
+    text-transform:uppercase;
+
+    color:var(--ms-ink,#111111);
+
+    opacity:0;
+
+    transform:
+    translateY(8px);
+
+    transition:
+    opacity .35s ease,
+    transform .35s ease;
+}
+
+/* visible */
+
+.scan-result.visible{
+
+    opacity:1;
+
+    transform:
+    translateY(0);
+}
+
+/* ================================================= */
+/* ENTER ANIMATION */
+/* ================================================= */
+
+@keyframes scanBoxEnter{
+
+    from{
+
+        opacity:0;
+
+        transform:
+        scale(.94)
+        translateY(12px);
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:
+        scale(1)
+        translateY(0);
+    }
+}
+
+/* ================================================= */
+/* MOBILE */
+/* ================================================= */
+
+@media(max-width:700px){
+
+.scan-box{
+
+    padding:
+    26px
+    22px;
+}
+
+.scan-step{
+
+    font-size:1rem;
+
+    min-height:44px;
+}
+
+.scan-title{
+
+    font-size:.55rem;
+}
+
+}
+
+/* ================================================= */
+/* MODAL KODE PEMULIHAN & LUPA PASSWORD */
+/* ================================================= */
+.medi-modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.82);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.medi-modal.active{display:flex}
+.medi-modal-box{width:440px;max-width:100%;max-height:92vh;overflow:auto;background:linear-gradient(180deg,var(--ms-gbg-f4f4f4,#f4f4f4),var(--ms-gbg-d8d8d8,#d8d8d8));border:3px solid var(--ms-line,#111111);padding:22px;font-family:var(--ms-font-mono,'VT323',monospace);color:var(--ms-ink,#111111);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.medi-modal-box h3{font-family:var(--ms-font-display,'Orbitron',sans-serif);font-size:.95rem;letter-spacing:1px;margin-bottom:10px}
+.medi-modal-box p{font-size:1.25rem;line-height:1.15;margin-bottom:10px}
+.medi-modal-box .warn{background:var(--ms-dark,#111111);color:#ffdf5e;padding:8px 10px;font-size:1.2rem}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.rc-code{background:var(--ms-gbg-f6f6f6,#f6f6f6);border:2px solid var(--ms-line,#111111);padding:6px 4px;text-align:center;font-size:1.3rem;letter-spacing:1px;user-select:all}
+.medi-modal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.medi-modal-actions .btn{margin-top:0;flex:1;min-width:120px}
+.rc-confirm{display:flex;gap:8px;align-items:center;font-size:1.25rem;margin-top:12px;cursor:pointer}
+.rc-confirm input{width:18px;height:18px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.link-btn{background:none;border:none;color:var(--ms-gt-333333,#333333);font-family:var(--ms-font-mono,'VT323',monospace);font-size:1.3rem;text-decoration:underline;cursor:pointer;margin-top:14px;width:100%;text-align:center}
+.reset-msg{font-size:1.2rem;margin-top:8px;min-height:1.2em}
+.reset-msg.err{color:#b00020}.reset-msg.ok{color:#0a6b2d}
+
+.legal-links{margin-top:14px;text-align:center;font-size:1.05rem;color:var(--ms-gt-444444,#444444)}
+.legal-links a{color:inherit;margin:0 6px}
+</style>
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+</head>
+
+<body>
+
+<div class="main-container">
+
+    <div class="cyber-panel brand-panel">
+        <h1>MEDI</h1>
+        <div class="subtitle">
+            [SOCIAL CAPSULE] v2.6 [New]<br>
+            BE YOURSELF
+        </div>
+        <div class="tech-details">
+            <span>[027-FST]</span>
+            <span>Y2K_3099</span>
+        </div>
+        <div class="barcode"></div>
+        <div class="tech-row">
+            <div class="tech-box"></div>
+            <div class="tech-box"></div>
+            <div class="tech-box"></div>
+            <div class="tech-box"></div>
+        </div>
+        <div class="system-info">
+            SYS_STATUS: ONLINE<br>
+            RENDER_LAYER: SATURN_UI<br>
+            AUTH_PROTOCOL: ACTIVE
+        </div>
+    </div>
+
+    <div class="cyber-panel login-capsule">
+        <h2>LOGIN CAPSULE</h2>
+        <div class="reset-msg err" id="expired-msg" style="display:none">Sesi berakhir, silakan login lagi.</div>
+        
+        <form id="loginForm">
+            <div class="input-group">
+                <label>
+                    <span>USERNAME_</span>
+                    <span>[USER]</span>
+                </label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" placeholder="handle_input" required>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <span>PASSWORD_</span>
+                    <span>[LOCKED]</span>
+                </label>
+                <div class="input-wrapper password-wrapper">
+                    <input type="password" id="password" placeholder="••••••••" required>
+                    <button type="button" class="toggle-password" onclick="togglePassword()">◉</button>
+                </div>
+            </div>
+<!-- CAPTCHA -->
+<div class="captcha-wrap" id="captcha-wrap" onclick="toggleCaptcha()">
+    <div class="captcha-box" id="captcha-box"></div>
+    <div class="captcha-label">I am not a robot</div>
+    <div class="captcha-badge">MEDI_<br>VERIFY</div>
+</div>
+
+<div id="ts-register" style="display:none;margin:10px 0"></div>
+
+<button type="button" class="btn btn-register" id="btn-register-utama">CREATE ACCOUNT</button>
+            <button type="button" class="btn" id="btn-login-utama">LOGIN SYSTEM</button>
+            <button type="button" class="link-btn" id="btn-forgot">Lupa password?</button>
+
+            <div class="system-info">
+                [MEDI_AUTH_v2]<br>
+                LINKING USER CAPSULE...<br>
+                STATUS: READY
+            </div>
+            <div class="legal-links">Dengan daftar kamu setuju dengan <a href="/terms.html" target="_blank" rel="noopener">Syarat</a> &amp; <a href="/privacy.html" target="_blank" rel="noopener">Privasi</a> &middot; <a href="/contact.html" target="_blank" rel="noopener">Kontak</a></div>
+        </form>
+    </div>
+
+</div>
+
+<!-- MODAL: KODE PEMULIHAN (muncul sekali setelah daftar) -->
+<div class="medi-modal" id="recovery-modal">
+    <div class="medi-modal-box">
+        <h3>[ KODE PEMULIHAN ]</h3>
+        <p class="warn">Simpan kode ini SEKARANG. Cuma ditampilkan sekali!</p>
+        <p>Kalau kamu lupa password, salah satu kode ini bisa dipakai buat bikin password baru. Tiap kode cuma bisa dipakai sekali.</p>
+        <div class="rc-grid" id="rc-grid"></div>
+        <div class="medi-modal-actions">
+            <button type="button" class="btn" id="rc-copy">SALIN</button>
+            <button type="button" class="btn" id="rc-download">UNDUH .TXT</button>
+        </div>
+        <label class="rc-confirm"><input type="checkbox" id="rc-saved"> Sudah kusimpan di tempat aman</label>
+        <button type="button" class="btn" id="rc-close" disabled>LANJUT</button>
+    </div>
+</div>
+
+<!-- MODAL: LUPA PASSWORD -->
+<div class="medi-modal" id="reset-modal">
+    <div class="medi-modal-box">
+        <h3>[ RESET PASSWORD ]</h3>
+        <p>Masukkan username, salah satu kode pemulihan, dan password baru.</p>
+        <div class="input-group"><label><span>USERNAME_</span></label>
+            <div class="input-wrapper"><input type="text" id="reset-username" autocomplete="username"></div></div>
+        <div class="input-group"><label><span>KODE_PEMULIHAN_</span></label>
+            <div class="input-wrapper"><input type="text" id="reset-code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"></div></div>
+        <div class="input-group"><label><span>PASSWORD_BARU_</span></label>
+            <div class="input-wrapper"><input type="password" id="reset-password" placeholder="min. 8 karakter" autocomplete="new-password"></div></div>
+        <div id="ts-reset" style="display:none;margin:8px 0"></div>
+        <div class="reset-msg" id="reset-msg"></div>
+        <div class="medi-modal-actions">
+            <button type="button" class="btn" id="reset-cancel">BATAL</button>
+            <button type="button" class="btn" id="reset-submit">GANTI PASSWORD</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    if (new URLSearchParams(location.search).get('expired')) document.getElementById('expired-msg').style.display = 'block';
+    if (new URLSearchParams(location.search).get('restricted')) {
+        var rm = ''; try { rm = sessionStorage.getItem('mediRestricted') || ''; sessionStorage.removeItem('mediRestricted'); } catch (_) {}
+        var em = document.getElementById('expired-msg');
+        em.textContent = rm || 'Akunmu sedang dibatasi.'; em.style.display = 'block';
+    }
+
+    // ---- ANTI-BOT: Cloudflare Turnstile (aktif kalau server punya TURNSTILE_SITE_KEY & TURNSTILE_SECRET) ----
+    // Kalau tidak aktif, "I am not a robot" lama tetap dipakai.
+    const TS = { on: false, ready: false, siteKey: '', widgets: {}, tokens: {} };
+    function renderTs(name, sel) {
+        if (!TS.on || !TS.ready || TS.widgets[name] !== undefined) return;
+        const box = document.querySelector(sel);
+        if (!box) return;
+        box.style.display = 'block';
+        TS.widgets[name] = window.turnstile.render(box, {
+            sitekey: TS.siteKey, theme: 'auto',
+            callback: (t) => { TS.tokens[name] = t; },
+            'expired-callback': () => { TS.tokens[name] = ''; },
+            'error-callback': () => { TS.tokens[name] = ''; }
+        });
+    }
+    function resetTs(name) {
+        TS.tokens[name] = '';
+        if (TS.ready && TS.widgets[name] !== undefined) { try { window.turnstile.reset(TS.widgets[name]); } catch (_) {} }
+    }
+    window.__tsReady = function () { TS.ready = true; renderTs('register', '#ts-register'); };
+    (async function initTurnstile() {
+        try {
+            const cfg = await (await fetch('/api/public-config')).json();
+            if (!cfg || !cfg.turnstileSiteKey) return;
+            TS.on = true; TS.siteKey = cfg.turnstileSiteKey;
+            const fake = document.getElementById('captcha-wrap'); if (fake) fake.style.display = 'none';
+            const sc = document.createElement('script');
+            sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__tsReady';
+            sc.async = true; sc.defer = true;
+            document.head.appendChild(sc);
+        } catch (_) { /* gagal ambil konfigurasi: pakai captcha lama */ }
+    })();
+
+    // 1. FUNGSI UNTUK NGINTIP PASSWORD 
+    let captchaChecked = false;
+
+    function toggleCaptcha() {
+        if (captchaChecked) return; // kalau udah checked, ga bisa uncheck
+        
+        // Tampilkan overlay scan
+        const overlay = document.getElementById('scan-overlay');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+
+        // Reset semua step
+        const steps = ['ss1','ss2','ss3','ss4','ss5'];
+        steps.forEach(id => {
+            const el = document.getElementById(id);
+            el.classList.remove('visible','done');
+        });
+        document.getElementById('scan-result').classList.remove('visible');
+
+        // Jalanin step satu per satu
+        const delays = [200, 900, 1600, 2300, 3000];
+        steps.forEach((id, i) => {
+            setTimeout(() => {
+                // done step sebelumnya
+                if (i > 0) {
+                    document.getElementById(steps[i-1]).classList.add('done');
+                    document.getElementById(steps[i-1]).classList.remove('visible');
+                }
+                document.getElementById(id).classList.add('visible');
+            }, delays[i]);
+        });
+
+        // Step terakhir done + tampil result
+        setTimeout(() => {
+            document.getElementById('ss5').classList.add('done');
+            document.getElementById('ss5').classList.remove('visible');
+            document.getElementById('scan-result').classList.add('visible');
+        }, 3700);
+
+        // Tutup overlay + centang captcha
+        setTimeout(() => {
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+            captchaChecked = true;
+            const box = document.getElementById('captcha-box');
+            box.textContent = '✓';
+            box.classList.add('checked');
+        }, 4400);
+    }
+
+    function togglePassword() {
+        const passwordInput = document.getElementById('password');
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+        } else {
+            passwordInput.type = 'password';
+        }
+    }
+
+    // 2. FUNGSI LOGIN & SIMPAN KTP KE BROWSER
+    document.getElementById('btn-login-utama').addEventListener('click', async (e) => {
+        e.preventDefault();
+
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        if (!username || !password) {
+            return alert("Username dan password tidak boleh kosong!");
+        }
+
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // KTP RESMI DICETAK DI SINI! (Biar bug null hancur selamanya)
+                localStorage.setItem('loggedInUser', data.username); 
+                
+                alert("Login Berhasil!");
+                window.location.href = '/profile.html?user=' + data.username;
+            } else {
+                alert(data.error || "Username atau password salah!");
+            }
+        } catch (err) {
+            console.error(err);
+            alert("SYSTEM OFFLINE: Gagal terhubung ke server.");
+        }
+    });
+
+    // 3. FUNGSI UNTUK REGISTER AKUN BARU
+document.getElementById('btn-register-utama').addEventListener('click', async (e) => {
+    e.preventDefault();
+
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+
+    if (!username || !password) {
+        return alert("Isi dulu Username dan Password untuk bikin akun baru!");
+    }
+
+    if (password.length < 8) {
+        return alert("Password minimal 8 karakter!");
+    }
+
+    if (TS.on) {
+        if (!TS.tokens.register) return alert('Selesaikan verifikasi anti-bot dulu ya (kotak di atas tombol).');
+    } else if (!captchaChecked) {
+        return alert("Centang dulu 'I am not a robot'!");
+    }
+
+    try {
+        const response = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, turnstileToken: TS.tokens.register || undefined })
+        });
+        resetTs('register'); // token Turnstile sekali pakai
+
+        const data = await response.json();
+
+        if (response.ok) {
+            // Bisa langsung dikosongin passwordnya biar rapi
+            document.getElementById('password').value = '';
+            // simpan sebentar di memori untuk auto-login setelah kode pemulihan disimpan (dibuang setelah dipakai)
+            pendingLogin = { username, password };
+            showRecoveryCodes(data.recoveryCodes || []);
+        } else {
+            alert(data.error || "Gagal mendaftar!");
+        }
+    } catch (err) {
+        console.error(err);
+        alert("SYSTEM OFFLINE: Gagal terhubung ke server.");
+    }
+});
+
+// 4. KODE PEMULIHAN & LUPA PASSWORD
+let pendingLogin = null;
+function showRecoveryCodes(codes) {
+    const grid = document.getElementById('rc-grid');
+    grid.textContent = '';
+    codes.forEach(c => { const d = document.createElement('div'); d.className = 'rc-code'; d.textContent = c; grid.appendChild(d); });
+    const saved = document.getElementById('rc-saved');
+    const closeBtn = document.getElementById('rc-close');
+    saved.checked = false; closeBtn.disabled = true;
+    saved.onchange = () => { closeBtn.disabled = !saved.checked; };
+    document.getElementById('rc-copy').onclick = async () => {
+        try { await navigator.clipboard.writeText(codes.join('\n')); alert('Kode disalin!'); }
+        catch (_) { alert('Gagal menyalin, catat manual ya.'); }
+    };
+    document.getElementById('rc-download').onclick = () => {
+        const txt = 'KODE PEMULIHAN MEDI\nSimpan di tempat aman. Tiap kode cuma bisa dipakai sekali.\n\n' + codes.join('\n') + '\n';
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+        a.download = 'medi-recovery-codes.txt';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    };
+    closeBtn.onclick = async () => {
+        document.getElementById('recovery-modal').classList.remove('active');
+        // Akun baru langsung masuk ke profilnya: di sana ada petunjuk memilih foto profil
+        const creds = pendingLogin; pendingLogin = null;
+        if (creds) {
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(creds)
+                });
+                const d = await res.json().catch(() => ({}));
+                if (res.ok && d.username) {
+                    localStorage.setItem('loggedInUser', d.username);
+                    window.location.href = '/profile.html?user=' + encodeURIComponent(d.username) + '&welcome=1';
+                    return;
+                }
+            } catch (_) { /* jatuh ke pesan manual di bawah */ }
+        }
+        alert('Registrasi Berhasil! Kapsul siap digunakan, silakan klik LOGIN SYSTEM.');
+    };
+    document.getElementById('recovery-modal').classList.add('active');
+}
+
+const resetModal = document.getElementById('reset-modal');
+const resetMsg = document.getElementById('reset-msg');
+function setResetMsg(text, ok) { resetMsg.textContent = text; resetMsg.className = 'reset-msg ' + (ok ? 'ok' : 'err'); }
+
+document.getElementById('btn-forgot').addEventListener('click', () => {
+    document.getElementById('reset-username').value = document.getElementById('username').value;
+    setResetMsg('', true);
+    resetModal.classList.add('active');
+    renderTs('reset', '#ts-reset');
+});
+document.getElementById('reset-cancel').addEventListener('click', () => resetModal.classList.remove('active'));
+document.getElementById('reset-submit').addEventListener('click', async () => {
+    const username = document.getElementById('reset-username').value.trim();
+    const code = document.getElementById('reset-code').value.trim();
+    const newPassword = document.getElementById('reset-password').value;
+    if (!username || !code || !newPassword) return setResetMsg('Semua kolom wajib diisi!', false);
+    if (newPassword.length < 8) return setResetMsg('Password baru minimal 8 karakter!', false);
+    if (TS.on && !TS.tokens.reset) return setResetMsg('Selesaikan verifikasi anti-bot dulu.', false);
+    try {
+        const res = await fetch('/api/password/reset', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, code, newPassword, turnstileToken: TS.tokens.reset || undefined })
+        });
+        resetTs('reset');
+        const data = await res.json();
+        if (res.ok) {
+            setResetMsg(data.message || 'Password berhasil diubah!', true);
+            document.getElementById('reset-code').value = '';
+            document.getElementById('reset-password').value = '';
+            setTimeout(() => resetModal.classList.remove('active'), 1800);
+        } else {
+            setResetMsg(data.error || 'Gagal reset password.', false);
+        }
+    } catch (err) { setResetMsg('SYSTEM OFFLINE: Gagal terhubung ke server.', false); }
+});
+</script>
+
+
+
+<!-- CAPTCHA SCAN OVERLAY -->
+<div class="scan-overlay" id="scan-overlay">
+    <div class="scan-box">
+        <div class="scan-title">[ VERIFY_PROTOCOL ]</div>
+        <div class="scan-step" id="ss1">Checking IP address...</div>
+        <div class="scan-step" id="ss2">Scanning behavior patterns...</div>
+        <div class="scan-step" id="ss3">Analyzing request headers...</div>
+        <div class="scan-step" id="ss4">Cross-referencing bot database...</div>
+        <div class="scan-step" id="ss5">Validating human signature...</div>
+        <div class="scan-result" id="scan-result">[ HUMAN VERIFIED — ACCESS GRANTED ]</div>
+    </div>
+</div>
+
+</body>
+</html>

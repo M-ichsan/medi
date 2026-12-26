@@ -1,0 +1,66 @@
+/* LABEL HUBUNGAN — chip di profil, dialog, dan panel Settings. Hitam-putih; di Modern dibulatkan lewat modern.css */
+.rl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.rl-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 9px; border: 2px solid var(--ms-line, #111111); background: var(--ms-surface, #ffffff); color: var(--ms-ink, #111111); text-decoration: none; font-family: 'VT323', monospace; font-size: 1.15rem; line-height: 1.1; max-width: 100%; }
+.rl-chip b { font: 700 .46rem 'Orbitron', sans-serif; letter-spacing: 2px; white-space: nowrap; }
+.rl-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-chip:hover, .rl-chip:focus-visible { background: #111111; color: #ffffff; outline: none; }
+.rl-chip.t-pasangan { background: #111111; color: #ffffff; }
+.rl-chip.t-pasangan:hover, .rl-chip.t-pasangan:focus-visible { background: var(--ms-surface, #ffffff); color: var(--ms-ink, #111111); }
+.rl-chip.t-bro { border-style: double; border-width: 4px; padding: 2px 7px; }
+.rl-manage { font: 700 .48rem 'Orbitron', sans-serif; letter-spacing: 2px; color: var(--ms-ink, #111111); margin-left: 6px; white-space: nowrap; }
+#pv-rel-row[hidden] { display: none; }
+
+html.rl-lock { overflow: hidden; }
+.rl-ov { position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, .65); display: grid; place-items: center; padding: 16px; }
+.rl-dlg { width: min(100%, 460px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--ms-surface, #ffffff); color: var(--ms-ink, #111111); border: 3px solid var(--ms-line, #111111); box-shadow: 8px 8px 0 rgba(0, 0, 0, .5); font-family: 'VT323', monospace; }
+.rl-dh { background: #111111; color: #ffffff; padding: 11px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rl-dh b { font: 700 .58rem 'Orbitron', sans-serif; letter-spacing: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-x { background: none; border: 0; color: #ffffff; font: 700 1rem 'Orbitron', sans-serif; cursor: pointer; padding: 2px 6px; }
+.rl-body { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.rl-sec { font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 3px; color: var(--ms-gt-6f6f6f, #6f6f6f); margin-top: 6px; }
+.rl-msg { font-size: 1.2rem; color: var(--ms-gt-6f6f6f, #6f6f6f); padding: 6px 0; }
+.rl-it { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 2px solid var(--ms-line, #111111); }
+.rl-it.in { border-style: dashed; }
+.rl-it > b { font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 2px; }
+.rl-who { flex: 1 1 200px; font-size: 1.25rem; line-height: 1.1; min-width: 0; overflow-wrap: anywhere; }
+.rl-who a { color: inherit; }
+.rl-who b { font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 2px; }
+.rl-sub { font-size: 1.1rem; color: var(--ms-gt-6f6f6f, #6f6f6f); margin-left: 8px; }
+.rl-it > .rl-sub { margin-left: 0; flex: 1; }
+.rl-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.rl-types { display: grid; gap: 8px; }
+.rl-type { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 2px solid var(--ms-line, #111111); cursor: pointer; }
+.rl-type:has(input:checked) { background: #111111; color: #ffffff; }
+.rl-type input, .rl-chk input { width: 16px; height: 16px; flex: 0 0 16px; padding: 0; margin: 3px 0 0; background: none; border: 0; accent-color: #111111; }
+.rl-type b { font: 700 .55rem 'Orbitron', sans-serif; letter-spacing: 2px; display: block; }
+.rl-type > .rl-tx, .rl-chk > span { flex: 1 1 auto; min-width: 0; text-align: left; }
+.rl-type small, .rl-chk small { display: block; font-size: 1.05rem; opacity: .75; }
+.rl-chk { display: flex; gap: 10px; align-items: flex-start; font-size: 1.2rem; line-height: 1.05; cursor: pointer; }
+.rl-chk.sm { flex-basis: 100%; font-size: 1.1rem; }
+.rl-note { font-size: 1.1rem; color: var(--ms-gt-6f6f6f, #6f6f6f); line-height: 1.05; }
+.rl-b { min-height: 38px; padding: 0 14px; cursor: pointer; background: #111111; color: #ffffff; border: 2px solid var(--ms-line, #111111); font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 2px; }
+.rl-b.alt { background: var(--ms-surface, #ffffff); color: var(--ms-ink, #111111); }
+.rl-b:hover:not(:disabled), .rl-b:focus-visible { outline: 2px solid var(--ms-line, #111111); outline-offset: 2px; }
+.rl-b:disabled { opacity: .4; cursor: not-allowed; }
+.rl-b.pri { min-height: 46px; }
+#rel-manage { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+#rel-manage .row { margin: 0; }
+
+/* ikon + label buatan sendiri */
+.rl-ci { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.rl-chip .rl-ci { overflow: visible; }
+.rl-ico { display: block; }
+.rl-type .rl-ci { margin-top: 1px; }
+.rl-it > .rl-ci, .rl-who > .rl-ci { margin-right: -4px; vertical-align: middle; }
+.rl-who > .rl-ci { display: inline-flex; margin-right: 4px; }
+.rl-cust { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 2px dashed var(--ms-line, #111111); }
+.rl-cust[hidden] { display: none; }
+.rl-lbl { font: 700 .46rem 'Orbitron', sans-serif; letter-spacing: 3px; color: var(--ms-gt-6f6f6f, #6f6f6f); }
+.rl-in { width: 100%; margin: 0; padding: 9px 10px; border: 2px solid var(--ms-line, #111111); background: var(--ms-surface, #ffffff); color: var(--ms-ink, #111111); font: 1.3rem 'VT323', monospace; }
+.rl-in:focus-visible { outline: 2px solid var(--ms-line, #111111); outline-offset: 2px; }
+.rl-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.rl-ic { position: relative; display: grid; place-items: center; height: 44px; border: 2px solid var(--ms-line, #111111); cursor: pointer; color: var(--ms-ink, #111111); background: var(--ms-surface, #ffffff); }
+.rl-ic input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; }
+.rl-ic:has(input:checked) { background: #111111; color: #ffffff; }
+.rl-ic:has(input:focus-visible) { outline: 2px solid var(--ms-line, #111111); outline-offset: 2px; }
+.rl-prev { min-height: 30px; display: flex; align-items: center; }

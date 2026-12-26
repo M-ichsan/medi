@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MEDI - Vids</title>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/avatar-frame.css">
+<link rel="stylesheet" href="/modern.css">
+<link rel="stylesheet" href="/post-media.css">
+<link rel="stylesheet" href="/comments.css">
+<link rel="stylesheet" href="/link-preview.css">
+<link rel="stylesheet" href="/share-post.css">
+<link rel="stylesheet" href="/post-menu.css">
+<link rel="stylesheet" href="/liquid.css">
+<script src="/socket.io/socket.io.js"></script>
+<script src="/medi-core.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VIDS: layar penuh, selalu gelap (video enak ditonton di latar hitam) di tema terang maupun gelap */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #000; overscroll-behavior: none; }
+body { font-family: 'VT323', monospace; color: #fff; overflow: hidden; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; color: inherit; }
+
+.vd-top {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 14px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,.75), rgba(0,0,0,0));
+}
+.vd-top > * { pointer-events: auto; }
+.vd-back, .vd-add {
+    min-height: 38px; display: inline-flex; align-items: center; padding: 0 12px; background: rgba(0,0,0,.6); border: 2px solid #fff;
+    font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 2px; cursor: pointer; color: #fff;
+}
+.vd-back:hover, .vd-add:hover { background: rgb(255,255,255); color: rgb(0,0,0); }
+.vd-tabs { display: flex; gap: 0; margin-left: auto; }
+.vd-tab {
+    min-height: 38px; padding: 0 12px; background: rgba(0,0,0,.6); border: 2px solid #fff; font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 2px; cursor: pointer; color: #fff;
+}
+.vd-tab + .vd-tab { margin-left: -2px; }
+.vd-tab.on { background: rgb(255,255,255); color: rgb(0,0,0); }
+.vd-tab:focus-visible, .vd-back:focus-visible, .vd-add:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.vd-add { min-width: 38px; justify-content: center; }
+.vd-add-t { margin-left: .4em; }
+@media (max-width: 460px) { .vd-add-t { display: none; } .vd-back { padding: 0 10px; } .vd-tab { padding: 0 10px; } }
+
+.vd-feed { position: fixed; inset: 0; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.vd-feed::-webkit-scrollbar { display: none; }
+.vd {
+    position: relative; height: 100vh; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; background: #000;
+    width: min(100%, 520px); margin: 0 auto;
+}
+@media (min-width: 700px) { .vd { border-left: 2px solid rgba(255,255,255,.25); border-right: 2px solid rgba(255,255,255,.25); } }
+.vd video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.vd-hit { position: absolute; inset: 0; z-index: 2; background: none; border: 0; cursor: pointer; }
+.vd-play {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: 72px; height: 72px; padding-left: 5px; pointer-events: none;
+    display: grid; place-items: center; background: rgba(0,0,0,.65); border: 2px solid #fff; font: 700 1.6rem 'Orbitron', sans-serif;
+}
+.vd-play[hidden] { display: none; }
+.vd-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: 3; pointer-events: none; background: linear-gradient(0deg, rgba(0,0,0,.88), rgba(0,0,0,0)); }
+
+.vd-info { position: absolute; left: 0; right: 74px; bottom: 0; z-index: 4; padding: 0 12px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.vd-userrow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.vd-user { display: flex; align-items: center; gap: 10px; font: 700 .55rem 'Orbitron', sans-serif; letter-spacing: 1px; min-width: 0; }
+.vd-user span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vd { --fr-ink: rgb(245,245,245); --fr-mid: rgb(120,120,120); --fr-bg: rgb(20,20,20); --fr-glow: rgba(255,255,255,.5); }
+.vd-user { margin-left: 4px; }
+.vd-av { width: 38px; height: 38px; border: 2px solid #fff; background: rgb(51,51,51) center / cover no-repeat; flex: 0 0 auto; }
+.vd-follow {
+    flex: 0 0 auto; min-height: 28px; padding: 0 10px; cursor: pointer; background: transparent; border: 2px solid #fff; color: #fff;
+    font: 700 .42rem 'Orbitron', sans-serif; letter-spacing: 1.5px; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.vd-follow:hover:not(:disabled) { background: rgb(255,255,255); color: rgb(0,0,0); }
+.vd-follow:disabled { opacity: .65; cursor: default; }
+.vd-follow[hidden] { display: none; }
+.vd-cap { font-size: 1.3rem; line-height: 1.05; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+.vd-cap.open { -webkit-line-clamp: unset; max-height: 36dvh; overflow-y: auto; display: block; }
+
+.vd-rail { position: absolute; right: 8px; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.vd-act {
+    width: 50px; min-height: 50px; padding: 4px 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer;
+    background: none; border: 0; color: #fff; font: 700 .42rem 'Orbitron', sans-serif; letter-spacing: 1px;
+    filter: drop-shadow(0 1px 3px rgba(0,0,0,.95)) drop-shadow(0 0 6px rgba(0,0,0,.6));
+}
+.vd-act svg { width: 27px; height: 27px; display: block; transition: transform .12s ease; }
+.vd-act:hover svg, .vd-act:focus-visible svg { transform: scale(1.12); }
+.vd-act:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.vd-act:active svg { transform: scale(.92); }
+.vd-like.on svg { fill: currentColor; }
+.vd-rp.on svg { stroke-width: 3.6; filter: drop-shadow(0 0 4px #fff); }
+.vd-act.noop { opacity: .4; cursor: default; }
+@media (max-height: 640px) { .vd-act { width: 42px; min-height: 40px; } .vd-act svg { width: 22px; height: 22px; } .vd-rail { gap: 4px; } }
+
+/* komentar: lembar di dalam video yang sama (seperti Reels), isinya komentar Medi */
+.vd video { transition: height .22s ease; }
+@media (max-width: 899px) {
+    .vd.sheet-open video { bottom: auto; height: 34%; }
+    .vd.sheet-open .vd-rail, .vd.sheet-open .vd-info, .vd.sheet-open .vd-shade, .vd.sheet-open .vd-play { display: none; }
+    .vd.sheet-open .vd-hit { height: 34%; bottom: auto; }
+}
+.vd-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 66%; z-index: 9; display: flex; flex-direction: column; transform: translateY(102%); transition: transform .22s ease;
+    background: var(--ms-surface,#ffffff); color: var(--ms-tblack,#000000); border-top: 3px solid var(--ms-line,#111111);
+}
+.vd.sheet-open .vd-sheet { transform: none; }
+.vd-sheet[hidden] { display: none; }
+.vd-shead { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: var(--ms-dark,#111111); color: var(--ms-on-dark,#ffffff); }
+.vd-shead b { font: 700 .55rem 'Orbitron', sans-serif; letter-spacing: 3px; }
+.vd-sx { background: none; border: 0; color: inherit; font-size: 1.2rem; min-width: 34px; min-height: 34px; cursor: pointer; line-height: 1; }
+.vd-sbody { flex: 1; min-height: 0; padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+.vd-sbody .mc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.vd-sbody .mc-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -14px; padding: 8px 14px; }
+.vd-sbody .mc-compose { flex: 0 0 auto; margin-top: 8px; }
+.vd-feed.locked { overflow-y: hidden; }
+
+/* DESKTOP: komentar jadi panel di KANAN video (seperti YouTube / Instagram), video tetap terlihat & bisa dikontrol */
+@media (min-width: 900px) {
+    .vd-top { background: none; padding-left: 20px; padding-right: 20px; }
+    .vd { --side: 0px; transition: width .22s ease; }
+    .vd.sheet-open { --side: 400px; width: min(100%, 520px + 400px); }
+    .vd video, .vd-hit { width: calc(100% - var(--side)); right: auto; }
+    .vd .vd-shade, .vd .vd-bar { right: var(--side); }
+    .vd .vd-info { right: calc(var(--side) + 74px); }
+    .vd .vd-rail { right: calc(var(--side) + 8px); }
+    .vd .vd-play { left: calc((100% - var(--side)) / 2); }
+    .vd-sheet { left: auto; top: 64px; bottom: 0; right: 0; width: 400px; height: auto; transform: translateX(102%); border-top: 0; border-left: 3px solid var(--ms-line,#111111); }
+    .vd.sheet-open .vd-sheet { transform: none; }
+    .vd-sbody { padding-bottom: 14px; }
+}
+
+/* menu titik tiga */
+.vd-menu { position: absolute; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgba(0,0,0,.55); }
+.vd-menu[hidden] { display: none; }
+.vd-mbox { width: 100%; background: var(--ms-surface,#ffffff); color: var(--ms-tblack,#000000); border-top: 3px solid var(--ms-line,#111111); padding: 6px 0 calc(10px + env(safe-area-inset-bottom, 0px)); }
+.vd-mbox b { display: block; padding: 10px 16px 6px; font: 700 .5rem 'Orbitron', sans-serif; letter-spacing: 3px; color: var(--ms-gt-666666,#666666); }
+.vd-mi { display: block; width: 100%; text-align: left; padding: 13px 16px; background: none; border: 0; border-top: 1px solid var(--ms-gb-cccccc,#cccccc); cursor: pointer; font: 1.35rem 'VT323', monospace; color: var(--ms-ink,#111111); }
+.vd-mi:hover, .vd-mi:focus-visible { background: var(--ms-dark,#111111); color: var(--ms-on-dark,#ffffff); outline: none; }
+.vd-mi.bad { color: #c00; }
+.vd-mi.bad:hover { color: var(--ms-on-dark,#ffffff); }
+
+.vd-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; z-index: 6; background: rgba(255,255,255,.25); }
+.vd-bar i { display: block; height: 100%; width: 0; background: rgb(255,255,255); }
+
+.vd-msg { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
+.vd-msg > div { pointer-events: auto; max-width: 420px; font-size: 1.4rem; line-height: 1.1; }
+.vd-msg b { display: block; font: 700 .8rem 'Orbitron', sans-serif; letter-spacing: 3px; margin-bottom: 12px; }
+.vd-msg a { display: inline-block; margin-top: 14px; padding: 10px 16px; border: 2px solid #fff; font: 700 .55rem 'Orbitron', sans-serif; letter-spacing: 2px; }
+.vd-msg a:hover { background: rgb(255,255,255); color: rgb(0,0,0); }
+.vd-msg[hidden] { display: none; }
+.vd-hint { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 7; font: 700 .4rem 'Orbitron', sans-serif; letter-spacing: 2px; color: rgba(255,255,255,.7); pointer-events: none; transition: opacity .6s; }
+</style>
+</head>
+<body class="vids-page">
+<div class="vd-top">
+    <a class="vd-back" href="/home.html" aria-label="Kembali ke beranda">&#9666; HOME</a>
+    <div class="vd-tabs" role="tablist" aria-label="Sumber video">
+        <button type="button" class="vd-tab on" role="tab" aria-selected="true" data-scope="public" id="vd-tab-public">PUBLIK</button>
+        <button type="button" class="vd-tab" role="tab" aria-selected="false" data-scope="friends" id="vd-tab-friends">TEMAN</button>
+    </div>
+    <button type="button" class="vd-add" id="vd-add" aria-label="Unggah video">+<span class="vd-add-t"> VIDEO</span></button>
+</div>
+
+<div class="vd-feed" id="feed" tabindex="0" aria-label="Feed video"></div>
+<div class="vd-msg" id="msg" hidden><div></div></div>
+
+<script src="/icons.js"></script>
+<script src="/avatar-frame.js"></script>
+<script src="/toast.js"></script>
+<script src="/link-preview.js"></script>
+<script src="/share-post.js"></script>
+<script src="/post-media.js"></script>
+<script src="/repost-ui.js"></script>
+<script src="/post-menu.js"></script>
+<script src="/comments.js"></script>
+<script src="/post-card.js"></script>
+<script src="/story-core.js"></script>
+<script src="/post-composer.js"></script>
+<script>
+(function () {
+    'use strict';
+    var me = '';
+    try { me = localStorage.getItem('loggedInUser') || ''; } catch (_) { }
+    if (me === 'null') me = '';
+
+    var feed = document.getElementById('feed'), msgBox = document.getElementById('msg');
+    var items = [];            // { post, el, video, loaded }
+    var active = -1, muted = true, loading = false, ended = false, firstLoad = true;
+    var gen = 0, scope = 'public';
+    var saveData = false, reduce = false;
+    var friends = {}, requested = {}, saved = {};
+    var REASONS = ['Konten tidak pantas', 'Spam atau iklan', 'Informasi palsu', 'Pelecehan atau bullying', 'Lainnya'];
+    try { saveData = !!(navigator.connection && navigator.connection.saveData); } catch (_) { }
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { }
+
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function isHttp(u) { return typeof u === 'string' && /^(https?:\/\/|\/assets\/avatars\/)/i.test(u); }
+    function api(method, url, body) {
+        var init = { method: method, headers: {} };
+        if (body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
+        return fetch(url, init).then(function (r) {
+            if (r.status === 401) { location.href = '/index.html'; }
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        }).catch(function () { return { ok: false, status: 0, data: { error: 'Koneksi bermasalah.' } }; });
+    }
+    function say(title, text, link) {
+        msgBox.hidden = false;
+        msgBox.firstChild.innerHTML = '<b>' + esc(title) + '</b>' + esc(text) + (link ? '<br><a href="' + esc(link[1]) + '">' + esc(link[0]) + '</a>' : '');
+    }
+    function toast(m) { try { alert(m); } catch (_) { } }
+    function commentTotal(p) { return (p.comments || []).reduce(function (n, c) { return n + 1 + ((c.replies || []).length); }, 0); }
+    function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">' + d + '</svg>'; }
+    var ICON = {
+        heart: svg('<path d="M12 20S4 14.6 4 9a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 5.6-8 11-8 11z"/>'),
+        chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
+        sound: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/>'),
+        mute: svg('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/>'),
+        repost: svg('<path d="M4 11V8h13l-3-3M20 13v3H7l3 3"/>'),
+        share: svg('<path d="M21 3L3 10l7 3 3 7z"/><path d="M10 13l11-10"/>'),
+        more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="10" y="3" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/></svg>'
+    };
+
+    function build(post) {
+        var v = post.video, own = post.username === me;
+        var sec = document.createElement('section'); sec.className = 'vd'; sec.setAttribute('data-id', post._id);
+        var liked = (post.likes || []).indexOf(me) >= 0;
+        sec.innerHTML =
+            '<video playsinline loop muted preload="none"' + (isHttp(v.poster) ? ' poster="' + esc(v.poster) + '"' : '') + (isHttp(v.original) ? ' data-fallback="' + esc(v.original) + '"' : '') + ' data-src="' + esc(v.src) + '"></video>' +
+            '<button type="button" class="vd-hit" aria-label="Putar atau jeda"></button>' +
+            '<div class="vd-play" hidden>&#9654;</div><div class="vd-shade"></div>' +
+            '<div class="vd-info"><div class="vd-userrow"><a class="vd-user" href="/profile.html?user=' + encodeURIComponent(post.username) + '"><span class="vd-av" data-fr="' + esc(post.username) + '"' + (isHttp(post.profilePic) ? ' style="background-image:url(\'' + encodeURI(post.profilePic).replace(/'/g, '%27') + '\')"' : '') + '></span><span>@' + esc(post.username) + '</span></a>' +
+            (own ? '' : '<button type="button" class="vd-follow">IKUTI</button>') + '</div>' +
+            (post.content ? '<div class="vd-cap" title="Ketuk untuk membuka">' + (window.MediLinks ? MediLinks.format(post.content, esc) : esc(post.content)) + '</div>' : '') + '</div>' +
+            '<div class="vd-rail">' +
+            '<button type="button" class="vd-act vd-like' + (liked ? ' on' : '') + '" aria-label="Suka" aria-pressed="' + liked + '">' + ICON.heart + '<span>' + (post.likes || []).length + '</span></button>' +
+            '<button type="button" class="vd-act vd-cm" aria-label="Komentar">' + ICON.chat + '<span>' + commentTotal(post) + '</span></button>' +
+            '<button type="button" class="vd-act vd-snd" aria-label="Suara"></button>' +
+            '<button type="button" class="vd-act vd-rp' + (own ? ' noop' : '') + (post.repostedByMe ? ' on' : '') + '" aria-label="Repost" aria-pressed="' + Boolean(post.repostedByMe) + '"' + (own ? ' disabled' : '') + '>' + ICON.repost + '<span>' + (post.repostCount || 0) + '</span></button>' +
+            '<button type="button" class="vd-act vd-sh" aria-label="Bagikan">' + ICON.share + '<span>SHARE</span></button>' +
+            '<button type="button" class="vd-act vd-more" aria-label="Menu lainnya">' + ICON.more + '</button>' +
+            '</div><div class="vd-bar"><i></i></div>' +
+            '<div class="vd-sheet" hidden role="dialog" aria-label="Komentar"><div class="vd-shead"><b><span class="br">[ </span>KOMENTAR<span class="br"> ]</span></b><button type="button" class="vd-sx" aria-label="Tutup komentar">&#10005;</button></div><div class="vd-sbody"></div></div>' +
+            '<div class="vd-menu" hidden><div class="vd-mbox" role="menu"></div></div>';
+        var it = { post: post, el: sec, video: sec.querySelector('video'), loaded: false };
+        wire(it);
+        refreshFollow(it);
+        return it;
+    }
+    function setSnd(it) { var b = it.el.querySelector('.vd-snd'); b.innerHTML = (muted ? ICON.mute : ICON.sound) + '<span>' + (muted ? 'MUTE' : 'SUARA') + '</span>'; b.setAttribute('aria-pressed', String(!muted)); }
+    function refreshFollow(it) {
+        var b = it.el.querySelector('.vd-follow'); if (!b) return;
+        var u = it.post.username;
+        if (friends[u]) { b.hidden = true; return; }
+        b.hidden = false;
+        if (requested[u]) { b.textContent = 'MENUNGGU'; b.disabled = true; } else { b.textContent = 'IKUTI'; b.disabled = false; }
+    }
+    function refreshFollowAll(u) { items.forEach(function (x) { if (x.post.username === u) refreshFollow(x); }); }
+    function load(it) { if (it.loaded) return; it.loaded = true; it.video.src = it.video.getAttribute('data-src'); }
+    function play(it) {
+        load(it); it.video.muted = muted;
+        var p = it.video.play(); if (p && p.catch) p.catch(function () { /* diblokir browser: pemain bisa ketuk */ });
+    }
+
+    // ---------- komentar: lembar di dalam video yang sama ----------
+    function openSheet(it) {
+        var sheet = it.el.querySelector('.vd-sheet'), body = it.el.querySelector('.vd-sbody');
+        closeMenu(it);
+        sheet.hidden = false;
+        if (!body.firstChild && window.MediComments) body.innerHTML = MediComments.html(it.post, 'full');
+        it.el.getBoundingClientRect();                     // paksa reflow supaya transisi jalan
+        it.el.classList.add('sheet-open'); feed.classList.add('locked'); it.sheetOpen = true;
+        var list = body.querySelector('.mc-list'); if (list) list.scrollTop = list.scrollHeight;
+        api('GET', '/api/posts/' + encodeURIComponent(it.post._id) + '/comments').then(function (r) {
+            if (!r.ok || !r.data || !Array.isArray(r.data.comments) || !it.sheetOpen) return;
+            it.post.comments = r.data.comments;
+            if (window.MediComments) MediComments.rerender(it.post._id);
+            var l = body.querySelector('.mc-list'); if (l) l.scrollTop = l.scrollHeight;
+        });
+    }
+    function closeSheet(it) {
+        if (!it || !it.sheetOpen) return;
+        it.sheetOpen = false; it.el.classList.remove('sheet-open'); feed.classList.remove('locked');
+        setTimeout(function () { if (!it.sheetOpen) it.el.querySelector('.vd-sheet').hidden = true; }, 260);
+    }
+    document.addEventListener('medi:comments', function (e) {
+        var d = e.detail || {}; items.forEach(function (x) {
+            if (String(x.post._id) !== String(d.postId)) return;
+            var s = x.el.querySelector('.vd-cm span'); if (s) s.textContent = d.total;
+        });
+    });
+
+    // ---------- menu titik tiga ----------
+    function closeMenu(it) { var m = it.el.querySelector('.vd-menu'); m.hidden = true; m.firstChild.innerHTML = ''; }
+    function mi(label, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'vd-mi' + (cls ? ' ' + cls : ''); b.setAttribute('role', 'menuitem'); b.textContent = label; b.onclick = fn; return b; }
+    function openMenu(it) {
+        var m = it.el.querySelector('.vd-menu'), box = m.firstChild, p = it.post, own = p.username === me, id = String(p._id);
+        box.innerHTML = '<b>[ MENU ]</b>';
+        box.appendChild(mi(saved[id] ? 'BATAL SIMPAN' : 'SIMPAN VIDEO', '', function () {
+            api(saved[id] ? 'DELETE' : 'POST', '/api/posts/' + encodeURIComponent(id) + '/save').then(function (r) {
+                if (!r.ok) return toast(r.data && r.data.error || 'Gagal menyimpan.');
+                if (r.data.saved) saved[id] = true; else delete saved[id];
+                toast(r.data.saved ? 'Disimpan. Lihat di tab SAVED profilmu.' : 'Dihapus dari simpanan.'); closeMenu(it);
+            });
+        }));
+        box.appendChild(mi('SALIN LINK', '', function () {
+            var url = location.origin + '/vids.html#' + id;
+            (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast('Link disalin.'); }, function () { toast(url); });
+            closeMenu(it);
+        }));
+        if (own) {
+            box.appendChild(mi('HAPUS VIDEO', 'bad', function () {
+                if (!confirm('Hapus video ini? Tidak bisa dibatalkan.')) return;
+                api('DELETE', '/api/posts/' + encodeURIComponent(id)).then(function (r) {
+                    if (!r.ok) return toast(r.data && r.data.error || 'Gagal menghapus.');
+                    var i = items.indexOf(it); it.video.pause(); closeSheet(it); it.el.remove(); items.splice(i, 1);
+                    if (active >= items.length) active = items.length - 1;
+                    if (!items.length) say('[ KOSONG ]', 'Belum ada video lagi.', ['KE BERANDA', '/home.html']);
+                });
+            }));
+        } else {
+            box.appendChild(mi('LAPORKAN VIDEO', 'bad', function () {
+                box.innerHTML = '<b>[ ALASAN LAPORAN ]</b>';
+                REASONS.forEach(function (r) {
+                    box.appendChild(mi(r, '', function () {
+                        api('POST', '/api/posts/' + encodeURIComponent(id) + '/report', { reason: r }).then(function (res) {
+                            toast(res.ok ? (res.data && res.data.success === false ? 'Sudah pernah kamu laporkan.' : 'Terima kasih, laporan terkirim.') : (res.data && res.data.error || 'Gagal melapor.'));
+                            closeMenu(it);
+                        });
+                    }));
+                });
+            }));
+        }
+        box.appendChild(mi('BATAL', '', function () { closeMenu(it); }));
+        m.hidden = false;
+    }
+
+    function wire(it) {
+        var sec = it.el, vd = it.video, bar = sec.querySelector('.vd-bar i'), pl = sec.querySelector('.vd-play');
+        setSnd(it);
+        vd.addEventListener('play', function () { pl.hidden = true; });
+        vd.addEventListener('pause', function () { pl.hidden = it !== items[active] ? true : false; });
+        vd.addEventListener('timeupdate', function () { if (vd.duration) bar.style.width = (vd.currentTime / vd.duration * 100) + '%'; });
+        vd.addEventListener('error', function () {
+            var fb = vd.getAttribute('data-fallback');
+            if (fb && vd.getAttribute('src') !== fb) { vd.setAttribute('src', fb); vd.load(); if (it === items[active]) play(it); }
+        });
+        sec.querySelector('.vd-hit').onclick = function () {
+            if (it.sheetOpen) return closeSheet(it);                   // ketuk video saat komentar terbuka = tutup komentar
+            if (vd.paused) { it.userPaused = false; play(it); } else { it.userPaused = true; vd.pause(); }
+        };
+        sec.querySelector('.vd-snd').onclick = function () { muted = !muted; items.forEach(function (x) { x.video.muted = muted; setSnd(x); }); };
+        var cap = sec.querySelector('.vd-cap'); if (cap) cap.onclick = function () { cap.classList.toggle('open'); };
+        var like = sec.querySelector('.vd-like');
+        like.onclick = function () {
+            like.disabled = true;
+            api('POST', '/api/posts/' + encodeURIComponent(it.post._id) + '/like').then(function (r) {
+                like.disabled = false;
+                if (!r.ok) return toast(r.data && r.data.error || 'Gagal menyukai.');
+                it.post.likes = r.data.likes || [];
+                var on = it.post.likes.indexOf(me) >= 0;
+                like.classList.toggle('on', on); like.setAttribute('aria-pressed', String(on)); like.querySelector('span').textContent = it.post.likes.length;
+            });
+        };
+        sec.querySelector('.vd-cm').onclick = function () { if (it.sheetOpen) closeSheet(it); else openSheet(it); };
+        sec.querySelector('.vd-sx').onclick = function () { closeSheet(it); };
+        var rp = sec.querySelector('.vd-rp');
+        rp.onclick = function () {
+            if (rp.disabled) return;
+            var was = rp.classList.contains('on'); rp.disabled = true;
+            api(was ? 'DELETE' : 'POST', '/api/posts/' + encodeURIComponent(it.post._id) + '/repost').then(function (r) {
+                rp.disabled = false;
+                if (!r.ok) return toast(r.data && r.data.error || 'Gagal me-repost.');
+                var on = !!r.data.reposted && !was;
+                it.post.repostedByMe = on; it.post.repostCount = r.data.repostCount != null ? r.data.repostCount : it.post.repostCount;
+                rp.classList.toggle('on', on); rp.setAttribute('aria-pressed', String(on)); rp.querySelector('span').textContent = it.post.repostCount || 0;
+                toast(on ? 'Di-repost ke profilmu.' : 'Repost dibatalkan.');
+            });
+        };
+        sec.querySelector('.vd-sh').onclick = function () { if (window.openSharePost) openSharePost(it.post._id); };
+        sec.querySelector('.vd-more').onclick = function () { openMenu(it); };
+        sec.querySelector('.vd-menu').onclick = function (e) { if (e.target === this) closeMenu(it); };
+        var fl = sec.querySelector('.vd-follow');
+        if (fl) fl.onclick = function () {
+            var u = it.post.username; fl.disabled = true;
+            api('POST', '/api/users/add-friend', { friendUsername: u }).then(function (r) {
+                if (r.ok && r.data.relationship === 'friends') friends[u] = true;
+                else if (r.ok || /sudah terkirim/i.test((r.data && r.data.error) || '')) requested[u] = true;
+                else if (/sudah berteman/i.test((r.data && r.data.error) || '')) friends[u] = true;
+                else toast(r.data && r.data.error || 'Gagal mengikuti.');
+                refreshFollowAll(u);
+            });
+        };
+    }
+
+    // satu video aktif: yang paling terlihat; sisanya jeda. Video di sekitarnya tidak diunduh sebelum dimainkan (preload none).
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+            var it = items.filter(function (x) { return x.el === en.target; })[0]; if (!it) return;
+            if (en.intersectionRatio >= 0.65) {
+                active = items.indexOf(it);
+                if (!saveData && !reduce && !it.userPaused) play(it); else load(it);
+                var pl = it.el.querySelector('.vd-play'); pl.hidden = !it.video.paused ? true : false;
+                if (active >= items.length - 2) more();
+            } else {
+                if (!it.video.paused) it.video.pause();
+                if (it.sheetOpen) closeSheet(it);
+            }
+        });
+    }, { root: feed, threshold: [0, 0.65, 1] }) : null;
+
+    function add(posts) {
+        posts.forEach(function (p) {
+            if (!p.video || !isHttp(p.video.src) || items.some(function (x) { return x.post._id === p._id; })) return;
+            var it = build(p); items.push(it); feed.appendChild(it.el); if (io) io.observe(it.el);
+        });
+    }
+    function more() {
+        if (loading || ended) return;
+        loading = true;
+        var myGen = gen;
+        var q = '/api/videos?limit=6' + (scope === 'friends' ? '&scope=friends' : '');
+        if (items.length) q += '&before=' + encodeURIComponent(items[items.length - 1].post.timestamp);
+        api('GET', q).then(function (r) {
+            if (myGen !== gen) return;                 // tab sudah ganti: abaikan jawaban lama
+            loading = false;
+            if (!r.ok) { if (firstLoad) say('[ GAGAL ]', (r.data && r.data.error) || 'Tidak bisa memuat video.', ['COBA LAGI', '/vids.html']); return; }
+            var arr = Array.isArray(r.data) ? r.data : [];
+            if (arr.length < 6) ended = true;
+            add(arr);
+            if (firstLoad) {
+                firstLoad = false;
+                if (!items.length) { if (scope === 'friends') say('[ BELUM ADA VIDEO TEMAN ]', 'Teman-temanmu belum mengunggah video. Lihat tab PUBLIK untuk video lain.', ['LIHAT PUBLIK', '#public']); else say('[ BELUM ADA VIDEO ]', 'Jadilah yang pertama! Video maks 60 detik. Akun minimal 3 hari.', ['KE BERANDA', '/home.html']); }
+                else {
+                    var hash = (location.hash || '').replace('#', '');
+                    var target = items.filter(function (x) { return x.post._id === hash; })[0];
+                    if (target) target.el.scrollIntoView();
+                    var h = document.createElement('div'); h.className = 'vd-hint'; h.textContent = 'GESER ▲▼'; document.body.appendChild(h);
+                    setTimeout(function () { h.style.opacity = '0'; }, 2500); setTimeout(function () { h.remove(); }, 3300);
+                }
+            }
+            if (!io && items.length && active < 0) { active = 0; play(items[0]); }
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (/^(INPUT|TEXTAREA)$/.test((e.target.tagName || ''))) return;
+        var it = items[active];
+        if (e.key === 'Escape' && it) { if (it.sheetOpen) closeSheet(it); else closeMenu(it); return; }
+        if (it && it.sheetOpen) return;
+        if (e.key === 'ArrowDown' || e.key === 'j') { e.preventDefault(); if (items[active + 1]) items[active + 1].el.scrollIntoView({ behavior: 'smooth' }); }
+        else if (e.key === 'ArrowUp' || e.key === 'k') { e.preventDefault(); if (items[active - 1]) items[active - 1].el.scrollIntoView({ behavior: 'smooth' }); }
+        else if ((e.key === ' ' || e.key === 'Spacebar') && it) { e.preventDefault(); it.el.querySelector('.vd-hit').click(); }
+        else if (e.key === 'm' && it) it.el.querySelector('.vd-snd').click();
+    });
+    // pindah tab/halaman: jeda video
+    document.addEventListener('visibilitychange', function () { var it = items[active]; if (it && document.hidden) it.video.pause(); });
+
+    function setScope(next, persist) {
+        if (next !== 'public' && next !== 'friends') next = 'public';
+        document.querySelectorAll('.vd-tab').forEach(function (b) { var on = b.getAttribute('data-scope') === next; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+        if (persist) { try { localStorage.setItem('mediVidsScope', next); } catch (_) { } }
+        if (next === scope && items.length) return;
+        var cur = items[active]; if (cur) { if (cur.sheetOpen) closeSheet(cur); if (cur.video && !cur.video.paused) cur.video.pause(); }
+        scope = next; gen++;
+        items.forEach(function (x) { if (io) io.unobserve(x.el); x.el.remove(); });
+        items = []; active = -1; ended = false; loading = false; firstLoad = true;
+        msgBox.hidden = true; feed.scrollTop = 0;
+        more();
+    }
+    document.querySelectorAll('.vd-tab').forEach(function (b) { b.addEventListener('click', function () { setScope(b.getAttribute('data-scope'), true); }); });
+    msgBox.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a && a.getAttribute('href') === '#public') { e.preventDefault(); setScope('public', true); } });
+
+    document.getElementById('vd-add').onclick = function () {
+        if (window.MediComposer) MediComposer.open();
+    };
+    window.loadFeed = function () { location.reload(); };   // dipanggil composer setelah posting berhasil
+
+    if (!me) { location.href = '/index.html'; return; }
+    // daftar teman & simpanan dimuat dulu supaya tombol IKUTI / SIMPAN langsung benar
+    Promise.all([api('GET', '/api/friends/overview'), api('GET', '/api/saved/ids')]).then(function (res) {
+        (Array.isArray(res[0].data) ? res[0].data : []).forEach(function (f) { if (f && f.username) friends[f.username] = true; });
+        (Array.isArray(res[1].data) ? res[1].data : []).forEach(function (id) { saved[String(id)] = true; });
+        var st = 'public'; try { st = localStorage.getItem('mediVidsScope') === 'friends' ? 'friends' : 'public'; } catch (_) { }
+        if (st === 'friends') setScope('friends', false); else more();
+    });
+})();
+</script>
+</body>
+</html>

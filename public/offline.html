@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medi - offline</title>
+<style>
+html, body { height: 100%; margin: 0; }
+body { display: grid; place-items: center; background: var(--ms-surface,#fff); color: var(--ms-ink,#111); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; text-align: center; padding: 24px; }
+@media (prefers-color-scheme: dark) { body { background: var(--ms-gbg-0b0b0b,#0b0b0b); color: var(--ms-gt-f1f1f1,#f1f1f1); } }
+.box { max-width: 360px; }
+img { width: 96px; height: 96px; margin-bottom: 18px; }
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
+p { margin: 0 0 20px; line-height: 1.5; opacity: .75; }
+button { font: inherit; font-weight: 700; padding: 12px 26px; border-radius: 999px; border: 0; background: #111; color: #fff; cursor: pointer; }
+@media (prefers-color-scheme: dark) { button { background: var(--ms-gbg-f1f1f1,#f1f1f1); color: var(--ms-ink,#111); } }
+</style>
+</head>
+<body>
+<div class="box">
+    <img src="/assets/pwa/icon-192.png" alt="">
+    <h1>Kamu sedang offline</h1>
+    <p>Medi butuh internet untuk memuat. Cek sambunganmu lalu coba lagi.</p>
+    <button type="button" onclick="location.reload()">COBA LAGI</button>
+</div>
+</body>
+</html>

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - Admin</title>
+<script src="/medi-core.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root { --panel:var(--ms-g-efefef,#efefef); --line:var(--ms-line,#111111); --soft:var(--ms-g-6f6f6f,#6f6f6f); --cut:16px; --danger:var(--ms-c-d62828,#d62828); }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--ms-gbg-050505,#050505); background-image:radial-gradient(rgba(255,255,255,.18) 1px, transparent 1px); background-size:22px 22px; color:var(--ms-tblack,#000000); font-family:var(--ms-font-mono,'VT323',monospace); font-size:1.2rem; padding:20px; min-height:100vh; }
+.wrap { max-width:900px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; color:var(--ms-on-dark,#ffffff); }
+.topbar .logo { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-weight:900; letter-spacing:4px; font-size:1.1rem; }
+.topbar a { color:var(--ms-on-dark,#ffffff); font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.65rem; letter-spacing:2px; text-decoration:none; border:1px solid var(--ms-white,#ffffff); padding:8px 12px; }
+.topbar a:hover { background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; }
+.tab { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.62rem; letter-spacing:2px; padding:10px 14px; border:2px solid var(--ms-white,#ffffff); background:transparent; color:var(--ms-on-dark,#ffffff); cursor:pointer; }
+.tab.on { background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); }
+.panel { background:var(--panel); border:2px solid var(--line); padding:16px; box-shadow:5px 5px 0 var(--ms-shadow,#111111); display:flex; flex-direction:column; gap:10px; }
+.btn { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.6rem; letter-spacing:2px; padding:9px 12px; border:2px solid var(--line); background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); cursor:pointer; }
+.btn.alt { background:var(--ms-gbg-f6f6f6,#f6f6f6); color:var(--ms-ink,#111111); }
+.btn.danger { background:var(--danger); border-color:var(--danger); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.meta { color:var(--soft); font-size:1.05rem; }
+.content { white-space:pre-wrap; word-break:break-word; background:var(--ms-surface,#ffffff); border:1px solid var(--line); padding:8px; }
+.imgs { display:flex; gap:6px; flex-wrap:wrap; }
+.imgs img { height:90px; border:1px solid var(--line); object-fit:cover; }
+.reasons { font-size:1.05rem; border-left:3px solid var(--line); padding-left:8px; }
+table { width:100%; border-collapse:collapse; font-size:1.05rem; }
+th, td { text-align:left; padding:5px 6px; border-bottom:1px dashed var(--ms-gb-bbbbbb,#bbbbbb); vertical-align:top; word-break:break-word; }
+th { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.55rem; letter-spacing:1px; }
+select, input[type=text] { font-family:inherit; font-size:1.1rem; padding:6px 8px; border:2px solid var(--line); background:var(--ms-surface,#ffffff); }
+.empty { color:var(--soft); padding:10px 0; }
+.gifs { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.gif { border:2px solid var(--line); background:var(--ms-surface,#ffffff); display:flex; flex-direction:column; }
+.gif img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:var(--ms-dark,#111111); }
+.gif .meta { padding:4px 6px; font-size:.95rem; }
+.gif .btn { margin:0 6px 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <div class="topbar">
+        <div class="logo">[ MEDI // ADMIN ]</div>
+        <div class="row">
+            <a href="/settings.html">⚙ SETTINGS</a>
+            <a href="/home.html">⌂ HOME</a>
+        </div>
+    </div>
+    <div class="tabs">
+        <button class="tab on" id="tab-reports">POST</button>
+        <button class="tab" id="tab-comments">KOMENTAR</button>
+        <button class="tab" id="tab-accounts">AKUN</button>
+        <button class="tab" id="tab-feedback">MASUKAN</button>
+        <button class="tab" id="tab-gifs">MEDI GIFS</button>
+        <button class="tab" id="tab-log">LOG KEAMANAN</button>
+    </div>
+    <div id="view"></div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var view = $('view');
+
+    function api(method, url, body) {
+        var init = { method: method };
+        if (body !== undefined) { init.headers = { 'Content-Type': 'application/json' }; init.body = JSON.stringify(body); }
+        return fetch(url, init).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        });
+    }
+    function el(tag, cls, text) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+    function fmt(d) { try { return new Date(d).toLocaleString('id-ID'); } catch (_) { return ''; } }
+    function msg(box, text) { box.textContent = ''; box.appendChild(el('div', 'empty', text)); }
+
+    function setTab(name) {
+        $('tab-reports').className = 'tab' + (name === 'reports' ? ' on' : '');
+        $('tab-comments').className = 'tab' + (name === 'comments' ? ' on' : '');
+        $('tab-accounts').className = 'tab' + (name === 'accounts' ? ' on' : '');
+        $('tab-feedback').className = 'tab' + (name === 'feedback' ? ' on' : '');
+        $('tab-gifs').className = 'tab' + (name === 'gifs' ? ' on' : '');
+        $('tab-log').className = 'tab' + (name === 'log' ? ' on' : '');
+        if (name === 'reports') loadReports(); else if (name === 'comments') loadComments(); else if (name === 'accounts') loadAccounts(); else if (name === 'feedback') loadFeedback(); else if (name === 'gifs') loadGifs(); else loadLog();
+    }
+
+    function gone(card) { card.remove(); if (!view.querySelector('.panel')) msg(view, 'Tidak ada laporan. 🎉'); }
+
+    // ---------------- LAPORAN ----------------
+    function loadReports() {
+        msg(view, 'Memuat…');
+        api('GET', '/api/admin/reports').then(function (r) {
+            if (r.status === 403) return msg(view, 'Kamu bukan admin.');
+            if (!r.ok) return msg(view, 'Gagal memuat.');
+            view.textContent = '';
+            if (!r.data.length) return msg(view, 'Tidak ada laporan. 🎉');
+            r.data.forEach(function (p) {
+                var card = el('div', 'panel');
+                card.appendChild(el('div', 'meta', '@' + p.username + ' · ' + fmt(p.date) + ' · ' + p.reportCount + ' laporan'));
+                if (p.content) card.appendChild(el('div', 'content', p.content));
+                var imgs = p.images.filter(function (u) { return /^https:\/\//.test(u); });
+                if (imgs.length) {
+                    var box = el('div', 'imgs');
+                    imgs.forEach(function (u) { var i = document.createElement('img'); i.src = u; i.loading = 'lazy'; i.alt = ''; box.appendChild(i); });
+                    card.appendChild(box);
+                }
+                var why = el('div', 'reasons');
+                p.reports.forEach(function (x) { why.appendChild(el('div', '', '@' + x.by + ': ' + x.reason)); });
+                card.appendChild(why);
+                var row = el('div', 'row');
+                var ok = el('button', 'btn alt', 'ABAIKAN LAPORAN');
+                var del = el('button', 'btn danger', 'HAPUS POST');
+                ok.onclick = function () {
+                    ok.disabled = del.disabled = true;
+                    api('POST', '/api/admin/reports/' + encodeURIComponent(p.id) + '/dismiss').then(function (x) { if (x.ok) gone(card); else ok.disabled = del.disabled = false; });
+                };
+                del.onclick = function () {
+                    if (!confirm('Hapus post ini permanen?')) return;
+                    ok.disabled = del.disabled = true;
+                    api('DELETE', '/api/admin/posts/' + encodeURIComponent(p.id)).then(function (x) { if (x.ok) gone(card); else ok.disabled = del.disabled = false; });
+                };
+                var open = el('a', 'btn alt', 'LIHAT PROFIL'); open.href = '/profile.html?user=' + encodeURIComponent(p.username); open.style.textDecoration = 'none';
+                row.appendChild(ok); row.appendChild(del); row.appendChild(open);
+                card.appendChild(row);
+                view.appendChild(card);
+            });
+        }).catch(function () { msg(view, 'Koneksi bermasalah.'); });
+    }
+
+    // ---------------- KOMENTAR DILAPORKAN ----------------
+    // Yang berlabel DISAMARKAN sudah dapat 3+ laporan: isinya otomatis disembunyikan dari semua orang sampai kamu putuskan.
+    function loadComments() {
+        msg(view, 'Memuat…');
+        api('GET', '/api/admin/comment-reports').then(function (r) {
+            if (r.status === 403) return msg(view, 'Kamu bukan admin.');
+            if (!r.ok) return msg(view, 'Gagal memuat.');
+            view.textContent = '';
+            if (!r.data.length) return msg(view, 'Tidak ada komentar yang dilaporkan. Aman!');
+            r.data.forEach(function (c) {
+                var card = el('div', 'panel');
+                card.appendChild(el('div', 'meta', '@' + c.author + (c.replyId ? ' (balasan)' : '') + ' · di post @' + c.postOwner + ' · ' + fmt(c.date) + ' · ' + c.reports + ' laporan' + (c.hidden ? ' · DISAMARKAN' : '')));
+                if (c.text) card.appendChild(el('div', 'content', c.text));
+                if (c.media) { var box = el('div', 'imgs'), i = document.createElement('img'); i.src = c.media; i.loading = 'lazy'; i.alt = ''; i.referrerPolicy = 'no-referrer'; box.appendChild(i); card.appendChild(box); }
+                card.appendChild(el('div', 'reasons', 'Pelapor: ' + c.reporters.map(function (u) { return '@' + u; }).join(', ')));
+                var base = '/api/admin/comment-reports/' + encodeURIComponent(c.postId) + '/' + encodeURIComponent(c.commentId) + (c.replyId ? '/' + encodeURIComponent(c.replyId) : '');
+                var row = el('div', 'row'), ok = el('button', 'btn alt', 'PULIHKAN'), del = el('button', 'btn danger', 'HAPUS');
+                ok.onclick = function () { ok.disabled = del.disabled = true; api('POST', base + '/restore').then(function (x) { if (x.ok) gone(card); else ok.disabled = del.disabled = false; }); };
+                del.onclick = function () { if (!confirm('Hapus komentar ini permanen?')) return; ok.disabled = del.disabled = true; api('DELETE', base).then(function (x) { if (x.ok) gone(card); else ok.disabled = del.disabled = false; }); };
+                row.appendChild(ok); row.appendChild(del); card.appendChild(row); view.appendChild(card);
+            });
+        }).catch(function () { msg(view, 'Koneksi bermasalah.'); });
+    }
+
+    // ---------------- AKUN: laporan akun + sanksi ----------------
+    // TANGGUHKAN = login & konten akun hilang sementara, otomatis pulih sendiri saat waktunya habis.
+    // BLOKIR = permanen sampai kamu PULIHKAN. Semua perangkat langsung dikeluarkan. Admin lain tidak bisa disanksi dari sini.
+    var REASON_LABEL = { spam: 'Spam', pelecehan: 'Pelecehan', konten_dewasa: 'Konten dewasa', penipuan: 'Penipuan', menyamar: 'Menyamar', lainnya: 'Lainnya' };
+    var STATUS_LABEL = { active: 'AKTIF', suspended: 'DITANGGUHKAN', banned: 'DIBLOKIR', expired: 'AKTIF (tangguhan habis)', gone: 'AKUN SUDAH DIHAPUS' };
+
+    function accountCard(u, items, onChange) {
+        var card = el('div', 'panel');
+        var head = el('div', 'row');
+        if (u.profilePic) { var av = document.createElement('img'); av.src = u.profilePic; av.alt = ''; av.width = 40; av.height = 40; av.style.cssText = 'object-fit:cover;border:2px solid var(--line)'; head.appendChild(av); }
+        var t = el('div');
+        t.appendChild(el('div', '', '@' + u.username + (u.isAdmin ? '  [ADMIN]' : '')));
+        var st = STATUS_LABEL[u.status] || u.status;
+        if (u.status === 'suspended' && u.until) st += ' s/d ' + fmt(u.until);
+        t.appendChild(el('div', 'meta', st + (u.openReports ? ' · ' + u.openReports + ' laporan terbuka' : '')));
+        head.appendChild(t); card.appendChild(head);
+        if ((u.status === 'suspended' || u.status === 'banned') && (u.reason || u.by)) card.appendChild(el('div', 'meta', 'Alasan: ' + (u.reason || '-') + ' · oleh @' + (u.by || '?')));
+        if (u.reasons) {
+            card.appendChild(el('div', 'meta', Object.keys(u.reasons).map(function (k) { return (REASON_LABEL[k] || k) + ' ×' + u.reasons[k]; }).join(' · ')));
+        }
+        if (items && items.length) {
+            var box = el('div', 'reasons');
+            items.forEach(function (x) {
+                box.appendChild(el('div', '', '@' + x.reporter + ' (' + (x.kind === 'message' ? 'pesan' : 'akun') + ', ' + (REASON_LABEL[x.reason] || x.reason) + ')' + (x.note ? ': ' + x.note : '')));
+                if (x.snapshot) box.appendChild(el('div', 'content', x.snapshot));
+            });
+            card.appendChild(box);
+        }
+        if (u.isAdmin || u.status === 'gone') return card;
+        var reason = document.createElement('input'); reason.type = 'text'; reason.maxLength = 200; reason.placeholder = 'Alasan (ditampilkan ke pemilik akun saat login)';
+        reason.style.width = '100%'; reason.style.boxSizing = 'border-box';
+        card.appendChild(reason);
+        var row = el('div', 'row'); var all = [];
+        function act(label, cls, path, body, ask) {
+            var b = el('button', 'btn ' + cls, label); all.push(b);
+            b.onclick = function () {
+                if (ask && !confirm(ask)) return;
+                all.forEach(function (x) { x.disabled = true; });
+                var payload = body ? Object.assign({ reason: reason.value.trim() }, body) : undefined;
+                if (payload === undefined && path.indexOf('/ban') !== -1) payload = { reason: reason.value.trim() };
+                api('POST', path, payload).then(function (x) {
+                    if (x.ok) onChange(); else { alert(x.data.error || 'Gagal.'); all.forEach(function (y) { y.disabled = false; }); }
+                });
+            };
+            row.appendChild(b);
+        }
+        var base = '/api/admin/users/' + encodeURIComponent(u.username);
+        if (u.status !== 'suspended' && u.status !== 'banned') {
+            act('TANGGUHKAN 1 HARI', 'alt', base + '/suspend', { days: 1 }, 'Tangguhkan @' + u.username + ' selama 1 hari?');
+            act('7 HARI', 'alt', base + '/suspend', { days: 7 }, 'Tangguhkan @' + u.username + ' selama 7 hari?');
+            act('30 HARI', 'alt', base + '/suspend', { days: 30 }, 'Tangguhkan @' + u.username + ' selama 30 hari?');
+            act('BLOKIR PERMANEN', 'danger', base + '/ban', null, 'Blokir @' + u.username + ' PERMANEN? Semua perangkatnya langsung keluar.');
+        } else {
+            act('PULIHKAN AKUN', '', base + '/restore', {}, 'Pulihkan @' + u.username + '?');
+        }
+        if (u.openReports || u.count) act('ABAIKAN LAPORAN', 'alt', '/api/admin/user-reports/' + encodeURIComponent(u.username) + '/dismiss', {});
+        card.appendChild(row);
+        return card;
+    }
+
+    function loadAccounts(q) {
+        view.textContent = '';
+        var panel = el('div', 'panel'); var bar = el('div', 'row');
+        var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'cari username'; inp.maxLength = 30; inp.value = q || '';
+        var go = el('button', 'btn', 'CARI');
+        go.onclick = function () { loadAccounts(inp.value.trim()); };
+        inp.onkeydown = function (e) { if (e.key === 'Enter') go.onclick(); };
+        bar.appendChild(inp); bar.appendChild(go); panel.appendChild(bar);
+        panel.appendChild(el('div', 'meta', q ? 'Hasil pencarian untuk "' + q + '".' : 'Antrean laporan akun di atas, lalu akun yang sedang dibatasi. Cari username untuk menindak akun lain.'));
+        view.appendChild(panel);
+        var list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:16px;margin-top:16px'; view.appendChild(list);
+        msg(list, 'Memuat…');
+        var refresh = function () { loadAccounts(q); };
+        var jobs = [api('GET', '/api/admin/users' + (q ? '?q=' + encodeURIComponent(q) : ''))];
+        if (!q) jobs.push(api('GET', '/api/admin/user-reports'));
+        Promise.all(jobs).then(function (res) {
+            var users = res[0], reports = res[1];
+            if (users.status === 403) return msg(list, 'Kamu bukan admin.');
+            if (!users.ok) return msg(list, 'Gagal memuat.');
+            list.textContent = '';
+            var seen = {};
+            if (reports && reports.ok) {
+                reports.data.forEach(function (r) {
+                    seen[r.username] = true;
+                    r.openReports = r.count; r.isAdmin = false;
+                    list.appendChild(accountCard(r, r.items, refresh));
+                });
+            }
+            var rest = users.data.filter(function (u) { return !seen[u.username]; });
+            rest.forEach(function (u) { list.appendChild(accountCard(u, null, refresh)); });
+            if (!list.firstChild) msg(list, q ? 'Tidak ada akun yang cocok.' : 'Tidak ada laporan akun dan tidak ada akun yang dibatasi. Aman!');
+        }).catch(function () { msg(list, 'Koneksi bermasalah.'); });
+    }
+
+    // ---------------- MASUKAN PENGGUNA ----------------
+    var KIND_LABEL = { saran: 'SARAN', bug: 'BUG', lainnya: 'LAINNYA' };
+    function loadFeedback(status) {
+        status = status === 'done' ? 'done' : 'open';
+        view.textContent = '';
+        var bar = el('div', 'panel'); var row = el('div', 'row');
+        [['open', 'BELUM DIBACA'], ['done', 'SUDAH DITANGANI']].forEach(function (x) {
+            var b = el('button', 'btn ' + (status === x[0] ? '' : 'alt'), x[1]);
+            b.onclick = function () { loadFeedback(x[0]); }; row.appendChild(b);
+        });
+        bar.appendChild(row); view.appendChild(bar);
+        var list = el('div'); list.style.cssText = 'display:flex;flex-direction:column;gap:16px;margin-top:16px'; view.appendChild(list);
+        msg(list, 'Memuat…');
+        api('GET', '/api/admin/feedback?status=' + status).then(function (r) {
+            if (r.status === 403) return msg(list, 'Kamu bukan admin.');
+            if (!r.ok) return msg(list, 'Gagal memuat.');
+            list.textContent = '';
+            if (!r.data.length) return msg(list, status === 'open' ? 'Tidak ada masukan baru.' : 'Belum ada yang ditangani.');
+            r.data.forEach(function (f) {
+                var card = el('div', 'panel');
+                card.appendChild(el('div', '', '[' + (KIND_LABEL[f.kind] || f.kind) + '] @' + f.username));
+                card.appendChild(el('div', 'meta', fmt(f.at) + (f.page ? ' · ' + f.page : '')));
+                card.appendChild(el('div', 'content', f.text));
+                if (status === 'open') {
+                    var done = el('button', 'btn alt', 'TANDAI SELESAI');
+                    done.onclick = function () {
+                        done.disabled = true;
+                        api('POST', '/api/admin/feedback/' + encodeURIComponent(f.id) + '/done').then(function (x) { if (x.ok) card.remove(); else { done.disabled = false; alert(x.data.error || 'Gagal.'); } });
+                    };
+                    var rw = el('div', 'row'); rw.appendChild(done); card.appendChild(rw);
+                }
+                list.appendChild(card);
+            });
+        }).catch(function () { msg(list, 'Koneksi bermasalah.'); });
+    }
+
+    // ---------------- MEDI GIFS ----------------
+    // DILAPORKAN: antrean laporan (yang sudah disembunyikan otomatis di urutan atas). PULIHKAN = laporan tidak beralasan, BLOKIR = permanen.
+    var gifView = 'reported';
+    function loadGifs(v) {
+        if (v) gifView = v;
+        msg(view, 'Memuat…');
+        api('GET', '/api/admin/gifs' + (gifView === 'reported' ? '?view=reported' : '')).then(function (r) {
+            if (r.status === 403) return msg(view, 'Kamu bukan admin.');
+            if (!r.ok) return msg(view, 'Gagal memuat.');
+            view.textContent = '';
+            var panel = el('div', 'panel');
+            var bar = el('div', 'row');
+            [['reported', 'DILAPORKAN'], ['all', 'SEMUA GIF']].forEach(function (t) {
+                var b = el('button', 'tab' + (gifView === t[0] ? ' on' : ''), t[1]);
+                b.onclick = function () { loadGifs(t[0]); };
+                bar.appendChild(b);
+            });
+            panel.appendChild(bar);
+            panel.appendChild(el('div', 'meta', gifView === 'reported'
+                ? r.data.length + ' GIF/gambar dilaporkan. Yang berlabel DISEMBUNYIKAN sudah dapat 3+ laporan dan otomatis hilang dari perpustakaan sampai kamu putuskan. PULIHKAN = laporan dikosongkan dan tampil lagi. BLOKIR = hilang permanen, tidak bisa dipakai lagi, dan dicabut dari komentar & chat yang sudah memakainya.'
+                : r.data.length + ' GIF terbaru. BLOKIR = hilang dari perpustakaan, tidak bisa dipakai lagi, dan dicabut dari komentar & chat yang sudah memakainya.'));
+            if (!r.data.length) { panel.appendChild(el('div', 'empty', gifView === 'reported' ? 'Tidak ada laporan. Aman!' : 'Perpustakaan masih kosong.')); view.appendChild(panel); return; }
+            var grid = el('div', 'gifs');
+            r.data.forEach(function (g) {
+                var c = el('div', 'gif');
+                if (/^https:\/\//.test(g.url)) { var i = document.createElement('img'); i.src = g.url; i.loading = 'lazy'; i.alt = ''; i.referrerPolicy = 'no-referrer'; c.appendChild(i); }
+                var info = '@' + (g.addedBy || '?') + ' · ' + g.uses + 'x';
+                if (g.reports) info += ' · ' + g.reports + ' lapor' + (g.hidden ? ' · DISEMBUNYIKAN' : '') + (g.kind === 'image' ? ' · gambar' : '');
+                c.appendChild(el('div', 'meta', info));
+                if (g.reports) {
+                    var rb = el('button', 'btn', 'PULIHKAN');
+                    rb.onclick = function () {
+                        rb.disabled = true;
+                        api('POST', '/api/admin/gifs/' + encodeURIComponent(g.id) + '/restore').then(function (x) { if (x.ok) { if (gifView === 'reported') c.remove(); else loadGifs(); } else rb.disabled = false; });
+                    };
+                    c.appendChild(rb);
+                }
+                var b = el('button', 'btn danger', 'BLOKIR');
+                b.onclick = function () {
+                    if (!confirm('Blokir GIF ini?')) return;
+                    b.disabled = true;
+                    api('DELETE', '/api/admin/gifs/' + encodeURIComponent(g.id)).then(function (x) { if (x.ok) c.remove(); else b.disabled = false; });
+                };
+                c.appendChild(b); grid.appendChild(c);
+            });
+            panel.appendChild(grid); view.appendChild(panel);
+        }).catch(function () { msg(view, 'Koneksi bermasalah.'); });
+    }
+
+    // ---------------- LOG KEAMANAN ----------------
+    var TYPES = ['', 'login_failed', 'login_locked', 'login_ok', 'password_changed', 'password_reset', 'recovery_regenerated', 'logout_all', 'session_revoked', 'account_deleted', 'origin_rejected', 'admin_action'];
+    function loadLog(type, username) {
+        view.textContent = '';
+        var panel = el('div', 'panel');
+        var bar = el('div', 'row');
+        var sel = document.createElement('select');
+        TYPES.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = t || 'semua jenis'; if (t === (type || '')) o.selected = true; sel.appendChild(o); });
+        var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'username'; inp.maxLength = 20; inp.value = username || '';
+        var go = el('button', 'btn', 'CARI');
+        go.onclick = function () { loadLog(sel.value, inp.value.trim()); };
+        bar.appendChild(sel); bar.appendChild(inp); bar.appendChild(go);
+        panel.appendChild(bar);
+        var body = el('div'); panel.appendChild(body); view.appendChild(panel);
+        msg(body, 'Memuat…');
+        var qs = [];
+        if (type) qs.push('type=' + encodeURIComponent(type));
+        if (username) qs.push('username=' + encodeURIComponent(username));
+        api('GET', '/api/admin/security-log' + (qs.length ? '?' + qs.join('&') : '')).then(function (r) {
+            if (r.status === 403) return msg(body, 'Kamu bukan admin.');
+            if (!r.ok) return msg(body, 'Gagal memuat.');
+            if (!r.data.length) return msg(body, 'Belum ada catatan.');
+            var t = document.createElement('table');
+            var h = document.createElement('tr');
+            ['WAKTU', 'JENIS', 'USER', 'IP', 'DETAIL'].forEach(function (c) { h.appendChild(el('th', '', c)); });
+            t.appendChild(h);
+            r.data.forEach(function (x) {
+                var tr = document.createElement('tr');
+                [fmt(x.at), x.type, x.username, x.ip, x.detail].forEach(function (c) { tr.appendChild(el('td', '', c || '')); });
+                tr.title = x.userAgent || '';
+                t.appendChild(tr);
+            });
+            body.textContent = ''; body.appendChild(t);
+        }).catch(function () { msg(body, 'Koneksi bermasalah.'); });
+    }
+
+    $('tab-reports').onclick = function () { setTab('reports'); };
+    $('tab-comments').onclick = function () { setTab('comments'); };
+    $('tab-accounts').onclick = function () { setTab('accounts'); };
+    $('tab-feedback').onclick = function () { setTab('feedback'); };
+    $('tab-gifs').onclick = function () { setTab('gifs'); };
+    $('tab-log').onclick = function () { setTab('log'); };
+    setTab('reports');
+})();
+</script>
+</body>
+</html>

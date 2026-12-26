@@ -1,0 +1,60 @@
+/* Carousel foto di post (dipakai home & profil) */
+/* ---------- bingkai foto: lebar penuh, rasio mengikuti foto (4:5 .. 16:9), tinggi dibatasi; foto yang lebih tinggi dari bingkai TIDAK dipotong (contain, latar gelap), ⤢ FULL membukanya penuh ---------- */
+.pm { --pm-r: 4 / 3; margin: 12px 0; border: 2px solid var(--ms-line,#111111); padding: 4px; background: var(--ms-surface,#ffffff); }
+/* width:100% WAJIB: tanpa itu, saat max-height membatasi tinggi, aspect-ratio ikut menyempitkan lebar (foto vertikal jadi kotak sempit + celah kosong di kanan) */
+.pm-box, .pm-view { position: relative; overflow: hidden; width: 100%; aspect-ratio: var(--pm-r); max-height: min(600px, 80vh); background: var(--ms-dark,#111111); outline: none; }
+.pm-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; cursor: zoom-in; }
+.pm-view:focus-visible { outline: 3px solid var(--ms-c-00b8d4,#111111); outline-offset: -3px; }
+.pm-track { position: absolute; inset: 0; display: flex; transition: transform .28s ease; will-change: transform; }
+.pm-slide { position: relative; flex: 0 0 100%; min-width: 0; background: var(--ms-dark,#111111); }
+/* tombol ⤢ FULL: hanya muncul kalau ada bagian foto yang terpotong */
+.pm-full {
+    display: none; position: absolute; left: 8px; bottom: 8px; z-index: 2; cursor: pointer;
+    background: rgba(17,17,17,.88); color: var(--ms-on-dark,#ffffff); border: 2px solid var(--ms-white,#ffffff);
+    font: 700 .42rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing: 1px; padding: 6px 9px;
+}
+.pm.pm-crop .pm-full { display: block; }
+.pm-full:hover { background: var(--ms-surface,#ffffff); color: var(--ms-ink,#111111); border-color: var(--ms-line,#111111); }
+.pm-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 50px; z-index: 2; cursor: pointer;
+    background: rgba(17,17,17,.82); color: var(--ms-on-dark,#ffffff); border: 2px solid var(--ms-white,#ffffff); font: 700 1.6rem/1 var(--ms-font-display,'Orbitron',sans-serif); padding: 0;
+    opacity: 0; transition: opacity .15s;
+}
+.pm-nav[hidden] { display: none; }
+.pm-nav.l { left: 8px; } .pm-nav.r { right: 8px; }
+.pm-view:hover .pm-nav, .pm-view:focus-within .pm-nav { opacity: 1; }
+@media (hover: none) { .pm-nav { opacity: .85; width: 30px; height: 44px; } }
+.pm-count { position: absolute; top: 8px; right: 8px; z-index: 2; background: rgba(17,17,17,.85); color: var(--ms-on-dark,#ffffff); font: 700 .45rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing: 1px; padding: 5px 8px; }
+.pm-dots { display: flex; justify-content: center; gap: 6px; padding: 8px 0 4px; }
+.pm-dot { width: 9px; height: 9px; padding: 0; background: var(--ms-surface,#ffffff); border: 2px solid var(--ms-line,#111111); cursor: pointer; border-radius: 0; }
+.pm-dot.on { background: var(--ms-dark,#111111); }
+
+/* ---------- lightbox foto penuh ---------- */
+.pm-lb { position: fixed; inset: 0; z-index: 100001; background: rgba(0,0,0,.94); display: flex; align-items: center; justify-content: center; }
+.pm-lb img { max-width: 100vw; max-height: 100dvh; object-fit: contain; display: block; }
+.pm-lb button { position: absolute; z-index: 1; cursor: pointer; background: rgba(17,17,17,.88); color: var(--ms-on-dark,#ffffff); border: 2px solid var(--ms-white,#ffffff); font: 700 1.4rem/1 var(--ms-font-display,'Orbitron',sans-serif); padding: 0; }
+.pm-lb button:hover { background: var(--ms-surface,#ffffff); color: var(--ms-ink,#111111); }
+.pm-lb button[hidden] { display: none; }
+.pm-lb-x { top: 12px; right: 12px; width: 40px; height: 40px; font-size: 1rem !important; }
+.pm-lb-n { top: 50%; transform: translateY(-50%); width: 40px; height: 60px; }
+.pm-lb-n.l { left: 12px; } .pm-lb-n.r { right: 12px; }
+.pm-lb-c { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--ms-on-dark,#ffffff); font: 700 .5rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing: 2px; background: rgba(17,17,17,.85); padding: 5px 10px; }
+.pm-lb-c:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .pm-track { transition: none !important; } }
+
+/* ---------- video di post ---------- */
+.pm-vid .pm-box { cursor: pointer; }
+.pm-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; background: var(--ms-dark,#111111); }
+.pm-vplay {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; width: 58px; height: 58px; padding: 0 0 0 4px; cursor: pointer;
+    background: rgba(17,17,17,.82); color: var(--ms-on-dark,#ffffff); border: 2px solid var(--ms-white,#ffffff); font: 700 1.3rem/1 var(--ms-font-display,'Orbitron',sans-serif);
+}
+.pm-vplay[hidden] { display: none; }
+.pm-vsnd {
+    position: absolute; right: 6px; bottom: 6px; z-index: 2; width: 40px; height: 40px; cursor: pointer; display: grid; place-items: center; padding: 0;
+    background: none; border: 0; color: #ffffff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.95)) drop-shadow(0 0 6px rgba(0,0,0,.6));
+}
+.pm-vsnd svg { width: 24px; height: 24px; display: block; }
+.pm-vsnd:hover svg { transform: scale(1.12); }
+.pm-vdur { position: absolute; left: 8px; bottom: 8px; z-index: 2; background: rgba(17,17,17,.85); color: var(--ms-on-dark,#ffffff); font: 700 .45rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing: 1px; padding: 5px 8px; pointer-events: none; }

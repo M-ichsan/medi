@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - Explore</title>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<link rel="stylesheet" href="/avatar-frame.css">
+<link rel="stylesheet" href="/share-post.css">
+<link rel="stylesheet" href="/post-media.css">
+<link rel="stylesheet" href="/post-menu.css">
+<link rel="stylesheet" href="/liquid.css">
+<link rel="stylesheet" href="/comments.css">
+<link rel="stylesheet" href="/link-preview.css">
+<script src="/socket.io/socket.io.js"></script>
+<script src="/medi-core.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/medi-ui.css">
+<style>
+/* khusus Explore: sisanya (panel, menu, tombol, pencarian) ada di medi-ui.css */
+* { margin:0; padding:0; box-sizing:border-box; }
+.taghead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.taghead h2 { font:700 2.1rem/1 var(--ms-font-mono,'VT323',monospace); letter-spacing:2px; word-break:break-all; }
+.taghead .sub { color:var(--ms-gt-555555,#555555); font-size:1.15rem; margin-top:4px; }
+.mu-btn.more { align-self:center; }
+.mu-btn.back { align-self:flex-start; }
+.res-q { font:700 1.5rem var(--ms-font-mono,'VT323',monospace); word-break:break-all; }
+.pending { opacity:.55; pointer-events:none; }
+#view > .mu-panel { margin-bottom:16px; }
+.scope { display:flex; gap:8px; margin:12px 0 0; }
+.scope .mu-chip { font-size:1.25rem; padding:4px 16px; }
+.scope .mu-chip.on { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); }
+.acc-list { display:flex; flex-direction:column; gap:10px; }
+.acc { display:flex; align-items:center; gap:12px; padding:10px 14px; border:2px solid var(--ms-line,#111111); background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); text-decoration:none; cursor:pointer; text-align:left; width:100%; font:inherit; }
+.acc:hover, .acc:focus-visible { background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); outline:none; }
+.acc .av { width:48px; height:48px; flex:0 0 48px; border:2px solid currentColor; background:var(--ms-gbg-d9d9d9,#d9d9d9) center/cover no-repeat; }
+.acc .nm { font:700 1.5rem var(--ms-font-mono,'VT323',monospace); word-break:break-all; }
+.acc .bio { font:1.15rem var(--ms-font-mono,'VT323',monospace); opacity:.7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+.acc .tx { min-width:0; flex:1; }
+.acc .bd { font:.7rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing:1px; border:1px solid currentColor; padding:2px 6px; }
+</style>
+<link rel="stylesheet" href="/mobile-nav.css">
+</head>
+<body class="mu-body">
+<div class="mu-shell">
+    <aside class="mu-side">
+        <div class="mu-panel">
+            <div class="mu-logo">MEDI</div>
+            <div class="mu-tag"><span>[ EXPLORE_MODULE ]</span></div>
+            <nav class="mu-nav scroll" id="tabs" role="tablist" aria-label="Jelajahi"><button class="mu-item tab" data-tab="trending" role="tab" type="button"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><span class="mu-tx">TRENDING</span><span class="mu-ar">&#9656;</span></button><button class="mu-item tab" data-tab="popular" role="tab" type="button"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.2 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg></span><span class="mu-tx">POPULER</span><span class="mu-ar">&#9656;</span></button><button class="mu-item tab" data-tab="latest" role="tab" type="button"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span class="mu-tx">TERBARU</span><span class="mu-ar">&#9656;</span></button><button class="mu-item tab" data-tab="following" role="tab" type="button"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M9 3L7 21M17 3l-2 18M4 8h17M3 16h17"/></svg></span><span class="mu-tx">DIIKUTI</span><span class="mu-ar">&#9656;</span></button></nav>
+        </div>
+        <div class="mu-panel" id="goto-panel">
+            <div class="mu-tag"><span>[ GO_TO ]</span></div>
+            <nav class="mu-nav scroll compact plain" aria-label="Menu"><a class="mu-item" href="/home.html"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M3 11l9-8 9 8v10H3z"/></svg></span><span class="mu-tx">HOME</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="/chat.html"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M3 5h18v12H8l-5 4z"/></svg></span><span class="mu-tx">MESSAGES</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#" id="profile-link"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="mu-tx">MY_PROFILE</span><span class="mu-ar">&#9656;</span></a></nav>
+        </div>
+    </aside>
+
+    <main class="mu-main">
+        <header class="mu-head">
+            <h1 id="page-title">[ EXPLORE ]</h1>
+            <span class="mu-status"><i></i>NETWORK_STATUS: ONLINE</span>
+        </header>
+
+        <form class="mu-search" id="search-form" role="search">
+            <input type="text" id="q" maxlength="50" placeholder="Cari post, akun, atau #hashtag…" aria-label="Cari post, akun, atau hashtag" autocomplete="off">
+            <button type="submit">[ SEARCH ]</button>
+        </form>
+
+        <div id="view" aria-live="polite"></div>
+    </main>
+</div>
+
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+<script src="/link-preview.js"></script>
+<script src="/avatar-frame.js"></script>
+<script src="/share-post.js"></script>
+<script src="/post-media.js"></script>
+<script src="/repost-ui.js"></script>
+<script src="/post-menu.js"></script>
+<script src="/comments.js"></script>
+<script src="/post-card.js"></script>
+<script src="/notif-client.js"></script>
+<script src="/mobile-nav.js"></script>
+<script>
+(function () {
+    'use strict';
+    var me = '';
+    try { me = localStorage.getItem('loggedInUser') || ''; } catch (_) {}
+    if (me && me !== 'null') $('profile-link').href = '/profile.html?user=' + encodeURIComponent(me);
+    else $('profile-link').href = '/index.html';
+
+    function $(id) { return document.getElementById(id); }
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+    function api(method, url) {
+        return fetch(url, { method: method }).then(function (r) {
+            if (r.status === 401) { location.href = '/index.html'; }
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        }).catch(function () { return { ok: false, status: 0, data: { error: 'Koneksi bermasalah.' } }; });
+    }
+    var view = $('view');
+    var token = 0; // supaya hasil request lama tidak menimpa tampilan yang sudah berganti
+
+    // ---------- navigasi dalam halaman ----------
+    function parseUrl() {
+        var p = new URLSearchParams(location.search);
+        if (p.get('tag')) return { t: 'tag', tag: p.get('tag').replace(/^#/, '').slice(0, 31) };
+        if (p.get('q')) return { t: 'search', q: p.get('q').slice(0, 50), scope: p.get('in') === 'akun' ? 'akun' : 'post' };
+        var tab = p.get('tab');
+        return { t: 'tab', tab: ['popular', 'latest', 'following'].indexOf(tab) >= 0 ? tab : 'trending' };
+    }
+    function go(qs) { history.pushState(null, '', qs ? '?' + qs : location.pathname); render(); window.scrollTo(0, 0); }
+    window.addEventListener('popstate', render);
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        var a = e.target.closest && e.target.closest('a[href^="/explore.html"]');
+        if (!a) return;
+        e.preventDefault();
+        go(a.getAttribute('href').split('?')[1] || '');
+    });
+    $('tabs').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tab]'); if (!b) return;
+        go(b.getAttribute('data-tab') === 'trending' ? '' : 'tab=' + b.getAttribute('data-tab'));
+    });
+    $('search-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var q = $('q').value.trim();
+        if (q.length < 2) return;
+        if (q.charAt(0) === '#') {
+            var t = q.replace(/^#/, '');
+            if (/^[a-zA-Z0-9_]{1,30}$/.test(t)) return go('tag=' + encodeURIComponent(t));
+        }
+        go('q=' + encodeURIComponent(q));
+    });
+
+    // ---------- kartu post ----------
+    function configurePosts() {
+        MediPost.configure({
+            onDelete: function (pid) { var c = view.querySelector('.mp-card[data-pid="' + pid + '"]'); if (c) c.remove(); },
+            onChange: function (post) {
+                var c = view.querySelector('.mp-card[data-pid="' + post._id + '"]');
+                if (c) { var t = document.createElement('div'); t.innerHTML = MediPost.html(post); c.replaceWith(t.firstElementChild); }
+            }
+        });
+    }
+    // daftar post dengan tombol MUAT LAGI. build(before) -> url; pick(data) -> array post
+    function postList(host, build, pick, firstData) {
+        var box = el('div'); var moreWrap = el('div'); moreWrap.style.display = 'flex'; moreWrap.style.justifyContent = 'center';
+        host.appendChild(box); host.appendChild(moreWrap);
+        var last = null, busy = false, myToken = token;
+        function add(posts) {
+            box.insertAdjacentHTML('beforeend', posts.map(function (p) { return MediPost.html(p); }).join(''));
+            if (posts.length) last = posts[posts.length - 1].timestamp;
+        }
+        function more(posts) {
+            moreWrap.textContent = '';
+            if (posts.length >= 20) {
+                var b = el('button', 'mu-btn alt more', 'MUAT LAGI');
+                b.onclick = function () { load(); };
+                moreWrap.appendChild(b);
+            }
+        }
+        function load() {
+            if (busy) return; busy = true;
+            api('GET', build(last)).then(function (r) {
+                busy = false;
+                if (myToken !== token) return;
+                if (!r.ok) { toastErr(r.data.error || 'Gagal memuat.'); return; }
+                var posts = pick(r.data) || [];
+                add(posts); more(posts);
+                if (!last && !posts.length) box.appendChild(el('div', 'mu-empty', 'Belum ada post.'));
+            });
+        }
+        if (firstData) { var ps = pick(firstData) || []; add(ps); more(ps); if (!ps.length) box.appendChild(el('div', 'mu-empty', 'Belum ada post.')); }
+        else load();
+    }
+    function toastErr(msg) { if (window.MediToast) MediToast.error(msg); }
+    function withBefore(url, before) { return url + (before ? (url.indexOf('?') >= 0 ? '&' : '?') + 'before=' + encodeURIComponent(before) : ''); }
+
+    // ---------- tampilan ----------
+    function setTabs(active) {
+        document.querySelectorAll('#tabs .tab').forEach(function (b) {
+            var on = b.getAttribute('data-tab') === active;
+            b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+    }
+    function loading() { view.textContent = ''; view.appendChild(el('div', 'mu-empty', 'Memuat…')); }
+    function message(t) { view.textContent = ''; view.appendChild(el('div', 'mu-empty', t)); }
+    function tagLink(tag) { return 'tag=' + encodeURIComponent(tag); }
+
+    function renderTrending() {
+        api('GET', '/api/explore/trending').then(function (r) {
+            if (!r.ok) return message(r.data.error || 'Gagal memuat.');
+            view.textContent = '';
+            var panel = el('div', 'mu-panel');
+            var win = { '24h': '24 jam terakhir', '7d': '7 hari terakhir', '30d': '30 hari terakhir' }[r.data.window] || '';
+            var lab = el('div', 'mu-tag'); lab.appendChild(el('span', '', 'HASHTAG TRENDING_')); lab.appendChild(el('span', '', win)); panel.appendChild(lab);
+            if (!r.data.tags.length) panel.appendChild(el('div', 'mu-empty', 'Belum ada hashtag. Jadilah yang pertama — tulis #sesuatu di postinganmu!'));
+            r.data.tags.forEach(function (t, i) {
+                var b = el('button', 'mu-rank'); b.type = 'button';
+                b.appendChild(el('span', 'n', String(i + 1).padStart(2, '0')));
+                var txt = el('span', 't'); txt.appendChild(el('b', '', '#' + t.tag)); txt.appendChild(el('span', '', t.posts + ' post · ' + t.authors + ' orang'));
+                b.appendChild(txt); b.appendChild(el('span', 'ar', '▸'));
+                b.onclick = function () { go(tagLink(t.tag)); };
+                panel.appendChild(b);
+            });
+            view.appendChild(panel);
+        });
+    }
+    function renderPopular() {
+        api('GET', '/api/explore/popular').then(function (r) {
+            if (!r.ok) return message(r.data.error || 'Gagal memuat.');
+            view.textContent = '';
+            if (!r.data.posts.length) return message('Belum ada post populer minggu ini.');
+            postList(view, function () { return ''; }, function (d) { return d.posts; }, r.data);
+            var m = view.querySelector('.more'); if (m) m.remove();
+        });
+    }
+    function renderLatest() {
+        view.textContent = '';
+        postList(view, function (b) { return withBefore('/api/explore/latest', b); }, function (d) { return d.posts; });
+    }
+    function renderFollowing() {
+        api('GET', '/api/explore/following').then(function (r) {
+            if (!r.ok) return message(r.data.error || 'Gagal memuat.');
+            view.textContent = '';
+            if (!r.data.tags.length) return message('Belum mengikuti hashtag. Buka sebuah #hashtag lalu tekan IKUTI.');
+            var panel = el('div', 'mu-panel'); var lab = el('div', 'mu-tag'); lab.appendChild(el('span', '', 'HASHTAG YANG KAMU IKUTI_')); lab.appendChild(el('span', '', String(r.data.tags.length))); panel.appendChild(lab);
+            var chips = el('div', 'mu-chips');
+            r.data.tags.forEach(function (t) { var c = el('button', 'mu-chip', '#' + t); c.type = 'button'; c.onclick = function () { go(tagLink(t)); }; chips.appendChild(c); });
+            panel.appendChild(chips); view.appendChild(panel);
+            postList(view, function (b) { return withBefore('/api/explore/following', b); }, function (d) { return d.posts; }, r.data);
+        });
+    }
+    function renderTag(tag) {
+        api('GET', '/api/explore/tag/' + encodeURIComponent(tag)).then(function (r) {
+            if (!r.ok) return message(r.data.error || 'Hashtag tidak ditemukan.');
+            view.textContent = '';
+            var back = el('button', 'mu-btn alt back', '◂ KEMBALI'); back.type = 'button'; back.onclick = function () { if (history.length > 1) history.back(); else go(''); };
+            view.appendChild(back);
+            var panel = el('div', 'mu-panel'); panel.style.margin = '12px 0 16px';
+            var head = el('div', 'taghead'); var left = el('div');
+            left.appendChild(el('h2', '', '#' + r.data.tag));
+            left.appendChild(el('div', 'sub', r.data.total + ' post'));
+            head.appendChild(left);
+            var fb = el('button', 'mu-btn'); fb.type = 'button';
+            var following = !!r.data.following;
+            function paint() { fb.textContent = following ? 'MENGIKUTI ✓' : '+ IKUTI'; fb.className = 'mu-btn' + (following ? ' alt' : ''); }
+            paint();
+            fb.onclick = function () {
+                fb.disabled = true;
+                api(following ? 'DELETE' : 'POST', '/api/explore/tag/' + encodeURIComponent(r.data.tag) + '/follow').then(function (x) {
+                    fb.disabled = false;
+                    if (!x.ok) return toastErr(x.data.error || 'Gagal.');
+                    following = !!x.data.following; paint();
+                });
+            };
+            head.appendChild(fb); panel.appendChild(head); view.appendChild(panel);
+            postList(view, function (b) { return withBefore('/api/explore/tag/' + encodeURIComponent(r.data.tag), b); }, function (d) { return d.posts; }, r.data);
+        });
+    }
+    // panel kata kunci + pilihan POST / AKUN
+    function searchHead(q, scope) {
+        var qp = el('div', 'mu-panel slim'); qp.style.marginBottom = '16px';
+        var ql = el('div', 'mu-tag'); ql.appendChild(el('span', '', 'KATA KUNCI_')); qp.appendChild(ql);
+        qp.appendChild(el('div', 'res-q', '\u201C' + q + '\u201D'));
+        var sc = el('div', 'scope'); sc.setAttribute('role', 'tablist');
+        [['post', 'POST'], ['akun', 'AKUN']].forEach(function (x) {
+            var b = el('button', 'mu-chip' + (scope === x[0] ? ' on' : ''), x[1]); b.type = 'button';
+            b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', scope === x[0] ? 'true' : 'false');
+            b.onclick = function () { if (scope !== x[0]) go('q=' + encodeURIComponent(q) + (x[0] === 'akun' ? '&in=akun' : '')); };
+            sc.appendChild(b);
+        });
+        qp.appendChild(sc);
+        return qp;
+    }
+    function isPic(u) { return typeof u === 'string' && /^(https?:\/\/|\/assets\/avatars\/)/i.test(u); }
+    function renderAccounts(q) {
+        view.textContent = '';
+        view.appendChild(searchHead(q, 'akun'));
+        if (q.length > 30) { view.appendChild(el('div', 'mu-empty', 'Kata kunci akun maksimal 30 huruf.')); return; }
+        var myToken = token;
+        api('GET', '/api/search?limit=30&q=' + encodeURIComponent(q)).then(function (r) {
+            if (myToken !== token) return;
+            if (!r.ok) { view.appendChild(el('div', 'mu-empty', r.data.error || 'Gagal memuat.')); return; }
+            if (!r.data.length) { var e = el('div', 'mu-empty', 'Tidak ada akun yang cocok dengan "' + q + '".'); e.appendChild(el('small', '', 'Coba ejaan lain, atau cari di tab POST.')); view.appendChild(e); return; }
+            var list = el('div', 'acc-list');
+            r.data.forEach(function (u) {
+                var a = el('a', 'acc'); a.href = '/profile.html?user=' + encodeURIComponent(u.username);
+                var av = el('span', 'av'); if (isPic(u.profilePic)) av.style.backgroundImage = "url('" + encodeURI(u.profilePic).replace(/'/g, '%27') + "')";
+                a.appendChild(av);
+                var tx = el('span', 'tx'); tx.appendChild(el('div', 'nm', '@' + u.username));
+                if (u.bio) tx.appendChild(el('div', 'bio', u.bio));
+                a.appendChild(tx);
+                if (u.isMe) a.appendChild(el('span', 'bd', 'KAMU')); else if (u.isFriend) a.appendChild(el('span', 'bd', 'TEMAN'));
+                list.appendChild(a);
+            });
+            view.appendChild(list);
+            if (r.data.length >= 30) view.appendChild(el('div', 'mu-empty', 'Menampilkan 30 teratas. Persempit kata kunci untuk hasil lebih tepat.'));
+        });
+    }
+    function renderSearch(q, scope) {
+        if (scope === 'akun' && q.charAt(0) !== '#') return renderAccounts(q);
+        api('GET', '/api/explore/search?q=' + encodeURIComponent(q)).then(function (r) {
+            if (!r.ok) return message(r.data.error || 'Gagal memuat.');
+            view.textContent = '';
+            view.appendChild(searchHead(q, 'post'));
+            if (r.data.tags && r.data.tags.length) {
+                var panel = el('div', 'mu-panel'); panel.style.marginBottom = '16px';
+                var lab = el('div', 'mu-tag'); lab.appendChild(el('span', '', 'HASHTAG_')); panel.appendChild(lab);
+                var chips = el('div', 'mu-chips');
+                r.data.tags.forEach(function (t) { var c = el('button', 'mu-chip', '#' + t.tag + ' · ' + t.posts); c.type = 'button'; c.onclick = function () { go(tagLink(t.tag)); }; chips.appendChild(c); });
+                panel.appendChild(chips); view.appendChild(panel);
+            }
+            if (!r.data.posts.length) { view.appendChild(el('div', 'mu-empty', 'Tidak ada post yang cocok dengan "' + q + '".')); return; }
+            postList(view, function (b) { return withBefore('/api/explore/search?q=' + encodeURIComponent(q), b); }, function (d) { return d.posts; }, r.data);
+        });
+    }
+
+    function render() {
+        token++;
+        var u = parseUrl();
+        $('q').value = u.t === 'search' ? u.q : (u.t === 'tag' ? '#' + u.tag : '');
+        setTabs(u.t === 'tab' ? u.tab : '');
+        document.title = u.t === 'tag' ? 'MEDI - #' + u.tag : 'MEDI - Explore';
+        var names = { trending: 'TRENDING', popular: 'POPULER', latest: 'TERBARU', following: 'DIIKUTI' };
+        $('page-title').textContent = u.t === 'tag' ? '[ #' + u.tag + ' ]' : u.t === 'search' ? '[ HASIL PENCARIAN ]' : '[ EXPLORE // ' + names[u.tab] + ' ]';
+        loading();
+        MediPost.ready.then(function () {
+            configurePosts();
+            if (u.t === 'tag') return renderTag(u.tag);
+            if (u.t === 'search') return renderSearch(u.q, u.scope);
+            if (u.tab === 'popular') return renderPopular();
+            if (u.tab === 'latest') return renderLatest();
+            if (u.tab === 'following') return renderFollowing();
+            return renderTrending();
+        });
+    }
+    render();
+})();
+</script>
+</body>
+</html>

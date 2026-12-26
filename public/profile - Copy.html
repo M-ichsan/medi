@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - Profile</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+    --bg:#d9d9d9;
+    --panel:#efefef;
+    --line:#111;
+    --soft:#6f6f6f;
+    --cut:18px;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background-color:#050505;
+
+    background-image:
+    radial-gradient(
+        circle,
+        rgba(120,220,255,.35) 1px,
+        transparent 1.5px
+    );
+
+    background-size:24px 24px;
+
+    color:#000;
+
+    font-family:'VT323',monospace;
+
+    padding:20px;
+
+    overflow-x:hidden;
+
+    image-rendering:pixelated;
+}
+/* MAIN GRID */
+.grid-layout{
+    display:grid;
+    grid-template-columns:320px 1fr;
+    gap:16px;
+
+    max-width:1400px;
+
+    margin:auto;
+}
+
+/* PANEL */
+.panel{
+    position:relative;
+
+    background:var(--panel);
+
+    border:2px solid var(--line);
+
+    padding:18px;
+
+    overflow:hidden;
+
+    box-shadow:
+    5px 5px 0 #111,
+    inset 0 0 0 1px #fff;
+
+    isolation:isolate;
+}
+
+/* tech lines */
+.panel::before{
+    content:"";
+    position:absolute;
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 18px,
+    rgba(0,0,0,.04) 19px);
+
+    pointer-events:none;
+}
+
+.panel::after{
+    content:"+ + +";
+
+    position:absolute;
+
+    top:8px;
+    right:12px;
+
+    color:#777;
+
+    font-size:.7rem;
+
+    letter-spacing:2px;
+}
+
+/* CUTS */
+.cut-tl-br{
+    clip-path:polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut));
+}
+
+.cut-tr-bl{
+    clip-path:polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)));
+}
+
+/* LABELS */
+.label{
+    font-family:'Orbitron',sans-serif;
+
+    font-size:.6rem;
+
+    letter-spacing:2px;
+
+    text-transform:uppercase;
+
+    color:#555;
+
+    display:flex;
+
+    justify-content:space-between;
+
+    margin-bottom:10px;
+
+    border-bottom:1px dashed #8d8d8d;
+
+    padding-bottom:5px;
+}
+
+/* TITLE */
+h1{
+    font-family:'Orbitron',sans-serif;
+
+    font-size:2rem;
+
+    line-height:.8;
+
+    letter-spacing:-1px;
+
+    margin:0;
+
+    text-transform:uppercase;
+}
+
+/* AVATAR */
+.avatar{
+    width:100%;
+    height:250px;
+
+    border:2px solid #111;
+
+    margin-bottom:14px;
+
+    background:
+    linear-gradient(
+    135deg,
+    #000 0%,
+    #3b3b3b 20%,
+    #d9d9d9 50%,
+    #111 100%);
+
+    position:relative;
+
+    overflow:hidden;
+}
+
+.avatar::before{
+    content:"IDENTITY";
+
+    position:absolute;
+
+    top:8px;
+    left:8px;
+
+    background:#fff;
+
+    border:1px solid #111;
+
+    padding:2px 6px;
+
+    font-size:.7rem;
+
+    font-family:'Orbitron';
+}
+
+.avatar::after{
+    content:"";
+
+    position:absolute;
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    0deg,
+    rgba(255,255,255,.05) 0px,
+    rgba(255,255,255,.05) 1px,
+    transparent 1px,
+    transparent 3px);
+
+    mix-blend-mode:overlay;
+}
+
+/* MINI DATA */
+.mini-data{
+    display:flex;
+    justify-content:space-between;
+
+    margin-top:8px;
+
+    border-top:1px dashed #999;
+
+    padding-top:6px;
+
+    font-size:.8rem;
+
+    color:#444;
+}
+
+/* BIO */
+.bio{
+    font-size:1.25rem;
+
+    line-height:1.1;
+
+    color:#222;
+}
+
+/* BUTTON */
+.btn{
+
+    width:100%;
+
+    margin-top:18px;
+
+    padding:15px;
+
+    border:none;
+
+    cursor:pointer;
+
+    background:#111;
+
+    color:#fff;
+
+    font-family:'Orbitron';
+
+    font-size:.8rem;
+
+    letter-spacing:3px;
+
+    clip-path:polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px);
+
+    transition:.15s ease;
+}
+
+.btn:hover{
+    transform:translate(2px,2px);
+}
+
+/* BARCODE */
+.barcode{
+    display:flex;
+    align-items:flex-end;
+    gap:2px;
+
+    height:35px;
+
+    margin:16px 0;
+}
+
+.bar{
+    background:#000;
+    width:4px;
+}
+
+/* BIG BARCODE */
+.barrcode{
+    position:relative;
+
+    width:100%;
+    height:70px;
+
+    border:2px solid #111;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    #000 0px,
+    #000 2px,
+    #fff 2px,
+    #fff 3px,
+    #000 3px,
+    #000 5px,
+    #fff 5px,
+    #fff 7px,
+    #000 7px,
+    #000 9px,
+    #fff 9px,
+    #fff 12px);
+
+    overflow:visible;
+
+    margin-top:10px;
+}
+
+/* chrome star */
+.barrcode::after{
+    content:"✦";
+
+    position:absolute;
+
+    right:-18px;
+
+    top:50%;
+
+    transform:translateY(-50%) rotate(15deg);
+
+    font-size:2rem;
+
+    background:linear-gradient(
+    180deg,
+    #fff,
+    #777,
+    #000,
+    #fff);
+
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+
+    filter:drop-shadow(2px 2px 0 #000);
+}
+
+/* STATS */
+.stats{
+    display:flex;
+    gap:50px;
+}
+
+.stat-num{
+    font-size:4rem;
+
+    font-family:'Orbitron';
+
+    line-height:.8;
+
+    letter-spacing:-5px;
+}
+
+/* FEED */
+.feed-line{
+    font-size:1.2rem;
+
+    margin-bottom:4px;
+}
+
+.debug-log{
+    margin-top:18px;
+
+    border-top:1px dashed #888;
+
+    padding-top:12px;
+
+    color:#444;
+
+    line-height:1.5;
+
+    font-size:1rem;
+}
+
+/* SIDE DECOR */
+.tech-row{
+    display:flex;
+    gap:6px;
+
+    margin-top:10px;
+}
+
+.tech-box{
+    width:20px;
+    height:20px;
+
+    border:1px solid #111;
+
+    background:#d8d8d8;
+}
+
+/* MODAL */
+#edit-modal{
+    display:none;
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.75);
+
+    backdrop-filter:blur(5px);
+
+    z-index:100;
+
+    justify-content:center;
+
+    align-items:center;
+}
+
+.modal-content{
+    width:360px;
+
+    background:#ececec;
+
+    border:2px solid #111;
+
+    padding:22px;
+
+    box-shadow:6px 6px 0 #111;
+}
+
+/* INPUT */
+input{
+    width:100%;
+
+    margin-bottom:12px;
+
+    padding:12px;
+
+    border:2px solid #111;
+
+    background:#f7f7f7;
+
+    font-family:'VT323';
+
+    font-size:1.2rem;
+}
+
+/* RESPONSIVE */
+/* MOBILE */
+
+@media(max-width:900px){
+
+body{
+    padding:12px;
+}
+
+/* Grid goes single column */
+.grid-layout{
+    grid-template-columns:1fr;
+    gap:12px;
+    padding-bottom: 70px;
+}
+
+.panel{
+    padding:14px;
+    overflow: visible;
+}
+
+/* ---- PROFILE TOP CARD: pic left, info right ---- */
+.mobile-profile-top {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.avatar{
+    /* 1:1 square, fixed size on mobile */
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px;
+    flex-shrink: 0;
+    margin-bottom: 0;
+}
+
+.mobile-profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+h1{
+    font-size:1.5rem;
+    letter-spacing:-1px;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.bio{
+    font-size:1rem;
+}
+
+.stats{
+    gap:18px;
+    flex-wrap:wrap;
+}
+
+.stat-num{
+    font-size:2.2rem;
+    letter-spacing:-2px;
+}
+
+.btn{
+    font-size:.65rem;
+    padding:11px;
+}
+
+.modal-content{
+    width:100%;
+}
+
+/* Mobile sticky top action bar */
+.mobile-profile-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f4f4f4;
+    border: 2px solid #111;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: 4px 4px 0 #111;
+}
+.mobile-profile-topbar-title {
+    font-family: 'Orbitron';
+    font-size: .6rem;
+    letter-spacing: 1px;
+    font-weight: bold;
+}
+.mobile-profile-topbar-actions {
+    display: flex;
+    gap: 6px;
+}
+.mobile-profile-topbar-actions a {
+    font-family: 'Orbitron';
+    font-size: .45rem;
+    letter-spacing: 1px;
+    background: #111;
+    color: #fff;
+    border: none;
+    padding: 7px 10px;
+    cursor: pointer;
+    text-decoration: none;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+
+/* Hide desktop nav links (replaced by topbar) */
+header .mobile-profile-topbar { display: none; }
+
+/* Labels smaller */
+.label {
+    font-size: .5rem;
+}
+
+/* barcode smaller */
+.barcode {
+    height: 30px;
+    margin: 10px 0;
+}
+
+}
+
+/* EXTRA SMALL PHONES */
+
+@media(max-width:500px){
+
+body{
+
+    padding:8px;
+}
+
+.panel{
+
+    padding:12px;
+}
+
+h1{
+
+    font-size:1.8rem;
+}
+
+.label{
+
+    font-size:.5rem;
+
+    letter-spacing:1px;
+}
+
+.avatar{
+
+    height:150px;
+}
+
+.stat-num{
+
+    font-size:2rem;
+}
+
+.bio{
+
+    font-size:1rem;
+}
+
+.barrcode{
+
+    height:50px;
+}
+
+}
+</style>
+
+<style>
+/* Desktop: mobile-profile-top stacks vertically */
+.mobile-profile-top {
+    display: block;
+}
+.mobile-profile-info {
+    margin-top: 14px;
+}
+/* Mobile topbar hidden on desktop */
+.mobile-profile-topbar {
+    display: none;
+}
+/* Avatar: full width on desktop, fixed square */
+.mobile-profile-top > div:first-child {
+    width: 100%;
+}
+.mobile-profile-top > div:first-child .avatar {
+    width: 100% !important;
+    height: 250px !important;
+    aspect-ratio: unset !important;
+}
+/* Avatar: full width on desktop, 1:1 square on mobile */
+@media(max-width:900px){
+    .mobile-profile-top {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .mobile-profile-info {
+        margin-top: 0;
+        flex: 1;
+        min-width: 0;
+    }
+    /* Reset desktop avatar override back to mobile size */
+    .mobile-profile-top > div:first-child {
+        width: auto !important;
+    }
+    .mobile-profile-top > div:first-child .avatar {
+        width: 100px !important;
+        height: 100px !important;
+        min-width: 100px !important;
+        aspect-ratio: 1 !important;
+        flex-shrink: 0 !important;
+        margin-bottom: 0 !important;
+    }
+    .avatar {
+        background-size: cover !important;
+        background-position: center !important;
+    }
+    /* Hide desktop home/logout links from stats panel on mobile */
+    .stats-panel-nav {
+        display: none;
+    }
+}
+@media(min-width:901px){
+    .mobile-profile-topbar {
+        display: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- MOBILE TOP ACTION BAR -->
+<div class="mobile-profile-topbar" id="mob-profile-topbar" style="display:none;">
+    <div class="mobile-profile-topbar-title">[ MEDI ]</div>
+    <div class="mobile-profile-topbar-actions">
+        <a href="/home.html">⌂ HOME</a>
+        <a href="/index.html">⏏ LOGOUT</a>
+    </div>
+</div>
+<script>
+(function(){
+    if(window.innerWidth <= 900){
+        document.getElementById('mob-profile-topbar').style.display = 'flex';
+    }
+})();
+</script>
+
+<div class="grid-layout">
+
+<!-- LEFT -->
+<aside>
+
+<div class="panel cut-tl-br">
+
+<div class="label">
+<span>[001] PROFILE_</span>
+<span>X-792</span>
+</div>
+
+<!-- Mobile: pic left, info right. Desktop: stacked -->
+<div class="mobile-profile-top">
+
+<div style="position:relative; display:inline-block;">
+    <div id="profile-pic" class="avatar" style="background-size:cover; background-position:center; cursor:pointer;" onclick="viewMyStories()"></div>
+    <div id="story-add-btn" style="display:none; position:absolute; bottom:-4px; right:-4px; width:22px; height:22px; background:#111; color:#fff; border:2px solid #fff; border-radius:0; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; font-family:'VT323';" onclick="openStoryUpload()">+</div>
+    <div id="story-ring" style="display:none; position:absolute; inset:-3px; border:2px solid #111; pointer-events:none;"></div>
+</div>
+
+<div class="mobile-profile-info">
+<div class="label" style="margin-top:0;">
+<span>[002] IDENTITY_</span>
+<span>2026</span>
+</div>
+<h1 id="username-display">USER</h1>
+<div class="label" style="margin-top:10px;">
+<span>[003] BIO_DATA_</span>
+<span id="user-status-label">[ACTIVE]</span></div>
+<p id="bio-display" class="bio">
+    System online...
+</p>
+</div>
+
+</div>
+
+<div class="mini-data">
+<span>PXL-02</span>
+<span>LOCAL_SIGNAL</span>
+</div>
+
+<div class="barcode">
+<div class="bar" style="height:100%"></div>
+<div class="bar" style="height:70%"></div>
+<div class="bar" style="height:90%"></div>
+<div class="bar" style="height:40%"></div>
+<div class="bar" style="height:100%"></div>
+<div class="bar" style="height:60%"></div>
+<div class="bar" style="height:80%"></div>
+<div class="bar" style="height:50%"></div>
+</div>
+
+<div class="tech-row">
+<div class="tech-box"></div>
+<div class="tech-box"></div>
+<div class="tech-box"></div>
+<div class="tech-box"></div>
+</div>
+
+<div id="action-buttons" style="margin-top: 15px;">
+            <button id="btn-edit" class="btn" onclick="showModal()">[ EDIT_PROFILE ]</button>
+            
+            <button id="btn-add-friend" class="btn" style="display: none; border-color: #00ff00; color: #00ff00;" onclick="addFriend()">[ + ADD_FRIEND ]</button>
+<button id="btn-dm" class="btn" style="display: none; margin-top: 10px;" onclick="window.location.href='/chat.html?to=' + viewedUser">[ ✉ DIRECT_MESSAGE ]</button>
+</div>
+
+</aside>
+
+<!-- RIGHT -->
+<main style="display:flex; flex-direction:column; gap:16px;">
+
+<!-- STATS PANEL -->
+<div class="panel cut-tr-bl" style="overflow:visible;">
+    <div class="label">
+        <span>[004] NETWORK_STATS_</span>
+<span id="user-status-label">[ACTIVE]</span>    </div>
+
+    <header class="stats-panel-nav" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; font-family:'Orbitron'; font-size:0.65rem; letter-spacing:2px; color:#555;">
+        <div>[ MEDI_SYSTEM ]</div>
+        <div style="display:flex; gap:16px;">
+            <a href="#" id="home-link" style="color:#111; text-decoration:none;">HOME</a>
+            <a href="/index.html" style="color:#111; text-decoration:none;">LOG_OUT</a>
+        </div>
+    </header>
+
+    <div class="stats">
+        <!-- FRIENDS COUNT + POPUP -->
+        <div>
+            <div class="label">FRIENDS</div>
+            <!-- Ganti elemen friends-count ini: -->
+<div id="friends-count" class="stat-num" onclick="toggleFriendlist()"
+     style="cursor:pointer; text-decoration:underline dotted; position:relative;">
+    <span id="friends-count-num">0</span>
+
+    
+</div>
+</div> 
+        <!-- POSTS COUNT -->
+        <div>
+            <div class="label">POSTS</div>
+            <div id="posts-count" class="stat-num">0</div>
+        </div>
+    </div>
+</div>
+
+<!-- BARCODE PANEL -->
+<div class="panel cut-tl-br">
+    <div class="label">
+        <span>[006] BARCODE_DATA_</span>
+        <span>MEDI_PASS</span>
+    </div>
+    <div class="barrcode"></div>
+    <div style="font-size:.8rem; margin-top:8px; color:#555; letter-spacing:1px;">
+        SCAN_KEY: MEDI-X-9982-LOCAL
+    </div>
+</div>
+
+<!-- POSTS PANEL -->
+<div class="panel cut-tl-br" style="flex-grow:1;">
+    <div class="label">
+        <span>[005] USER_POSTS_</span>
+        <span>DATA_LOGS</span>
+    </div>
+    <div id="user-posts-container" style="margin-top:15px;">
+        <div style="color:#666; text-align:center; font-family:Orbitron; margin-top:30px;">
+            <p>Scanning network logs...</p>
+        </div>
+    </div>
+</div>
+
+</main>
+
+</main>
+</div>
+
+<!-- MODAL -->
+<div id="edit-modal">
+    <div class="modal-content" style="width: 400px;">
+        <div class="label" style="margin-bottom:20px;">
+            <span>[008] CONFIG_SYSTEM_</span>
+            
+            <span>EDIT</span>
+        </div>
+
+        <input type="file" id="edit-img-file" accept="image/*" style="margin-bottom: 10px;">
+        
+        <div id="crop-container" style="display: none; width: 100%; max-height: 300px; margin-bottom: 15px;">
+            <img id="image-to-crop" src="" style="max-width: 100%; display: block;">
+        </div>
+
+        <input type="text" id="edit-user" placeholder="New Username...">
+        <input type="text" id="edit-bio" placeholder="New Bio...">
+
+        <div style="margin-top:15px; border-top:1px dashed #111; padding-top:15px;">
+            <div style="font-family:'VT323'; font-size:0.8rem; color:#666; margin-bottom:8px;">// CHANGE PASSWORD (opsional)</div>
+            <input type="password" id="edit-old-password" placeholder="Password Lama...">
+            <input type="password" id="edit-new-password" placeholder="Password Baru...">
+            <input type="password" id="edit-confirm-password" placeholder="Konfirmasi Password Baru...">
+        </div>
+        
+        <button class="btn" onclick="saveProfile()">[ COMMIT ]</button>
+        <button style="margin-top:15px; background:none; border:none; cursor:pointer; font-family:'VT323'; font-size:1rem; width:100%;" onclick="hideModal()">[ CANCEL ]</button>
+        <button class="btn" style="background: red; color: white;" onclick="deleteAccount()">
+    [ DELETE MY ACCOUNT ]
+</button>
+
+<script>
+async function deleteAccount() {
+    if (!confirm("Yakin mau hapus akun? Semua postinganmu akan hilang permanen!")) return;
+
+    const username = localStorage.getItem('loggedInUser');
+    
+    try {
+        const res = await fetch(`/api/users/${username}`, {
+            method: 'DELETE'
+        });
+
+        if (res.ok) {
+            localStorage.clear(); // Bersihin KTP browser
+            alert("Akun berhasil dihapus.");
+            window.location.href = '/index.html'; // Balik ke login
+        } else {
+            alert("Gagal menghapus akun.");
+        }
+    } catch (err) {
+        alert("System Error.");
+    }
+}
+</script>
+    </div>
+   
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const viewedUser = params.get('user') || "GUEST"; // Profil siapa yang lagi dilihat
+    const myAccount = localStorage.getItem('loggedInUser'); // KTP kita dari browser
+
+    let cropper; // WAJIB ADA untuk alat crop foto
+
+    document.getElementById('username-display').innerText = viewedUser;
+
+    // Pastikan link HOME membawa KTP kita (biar ga error pas ke feed)
+    const homeLink = document.getElementById('home-link');
+    if(homeLink) homeLink.href = '/home.html?user=' + myAccount;
+
+    // LOGIKA PENENTU TOMBOL
+  // LOGIKA PENENTU TOMBOL (Kebal huruf besar/kecil)
+    if (myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase()) {
+        // JIKA PROFIL SENDIRI: Munculkan Edit
+        document.getElementById('btn-edit').style.display = 'inline-block';
+        document.getElementById('btn-add-friend').style.display = 'none';
+        document.getElementById('btn-dm').style.display = 'none';
+    } else {
+        // JIKA PROFIL ORANG LAIN ATAU BELUM LOGIN: Munculkan Add Friend & DM
+        document.getElementById('btn-edit').style.display = 'none';
+        document.getElementById('btn-add-friend').style.display = 'inline-block';
+        document.getElementById('btn-dm').style.display = 'inline-block';
+    }
+
+    // FUNGSI MUNCULIN/HILANGIN KOTAK EDIT (TADI HILANG DI KODEMU)
+    function showModal(){
+        document.getElementById('edit-modal').style.display = 'flex';
+    }
+
+    function hideModal(){
+        document.getElementById('edit-modal').style.display = 'none';
+        if(cropper) cropper.destroy(); 
+        document.getElementById('crop-container').style.display = 'none';
+        document.getElementById('edit-img-file').value = ""; 
+    }
+
+    // Nangkep file pas user milih gambar dari PC
+    document.getElementById('edit-img-file').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const url = URL.createObjectURL(file);
+            document.getElementById('image-to-crop').src = url;
+            document.getElementById('crop-container').style.display = 'block';
+            
+            if (cropper) cropper.destroy();
+            
+            cropper = new Cropper(document.getElementById('image-to-crop'), {
+                aspectRatio: 1,
+                viewMode: 1
+            });
+        }
+    });
+
+   async function loadProfile() {
+    if(viewedUser === "GUEST") return;
+    try {
+        const response = await fetch(`/api/profile/${viewedUser}`);
+        const data = await response.json();
+        if (response.ok) {
+            if (data.bio) document.getElementById('bio-display').innerText = data.bio;
+            document.getElementById('friends-count-num').innerText = data.friendsCount || 0;
+            document.getElementById('posts-count').innerText = data.postsCount || 0;
+
+            if (data.profilePic) {
+                document.getElementById('profile-pic').style.backgroundImage = `url('${data.profilePic}')`;
+                document.getElementById('profile-pic').style.backgroundSize = "cover";
+                document.getElementById('profile-pic').style.backgroundPosition = "center";
+            }
+
+            // ← TAMBAH INI
+            const lastOnline = new Date(data.lastOnline);
+            const diffMins = Math.floor((Date.now() - lastOnline) / 60000);
+            let statusText;
+            if (diffMins < 2)        statusText = '🟢 ONLINE';
+            else if (diffMins < 60)  statusText = `⚫ OFF ${diffMins}M_AGO`;
+            else if (diffMins < 1440) statusText = `⚫ OFF ${Math.floor(diffMins/60)}H_AGO`;
+            else                     statusText = `⚫ OFF ${Math.floor(diffMins/1440)}D_AGO`;
+            document.getElementById('user-status-label').innerText = statusText;
+        }
+    } catch (err) { console.log(err); }
+}
+async function toggleFriendlist() {
+    const popup = document.getElementById('friendlist-popup');
+    const trigger = document.getElementById('friends-count');
+    const isOpen = popup.style.display === 'block';
+
+    if (isOpen) {
+        popup.style.display = 'none';
+        return;
+    }
+
+    // Hitung posisi berdasarkan trigger element
+    const rect = trigger.getBoundingClientRect();
+    popup.style.position = 'fixed';
+    popup.style.top = (rect.bottom + 6) + 'px';
+    popup.style.left = rect.left + 'px';
+    popup.style.display = 'block';
+
+    try {
+        const res = await fetch(`/api/users/${viewedUser}/friends`);
+        const friends = await res.json();
+        const container = document.getElementById('friendlist-items');
+
+        if (!friends.length) {
+            container.innerHTML = `<div style="color:#777; font-size:1rem;">Belum ada teman.</div>`;
+            return;
+        }
+        container.innerHTML = friends.map(f => {
+            const pic = f.profilePic ? `background-image:url('${f.profilePic}'); background-size:cover; background-position:center;` : '';
+            return `<div onclick="window.location.href='/profile.html?user=${f.username}'"
+                style="display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed #ccc; cursor:pointer;">
+                <div style="width:28px; height:28px; border:1px solid #111; flex-shrink:0; ${pic}"></div>
+                <span style="font-family:'Orbitron'; font-size:0.6rem;">@${f.username}</span>
+            </div>`;
+        }).join('');
+    } catch (err) {
+        document.getElementById('friendlist-items').innerHTML = 'Error loading friends.';
+    }
+}
+
+// Tutup popup kalau klik di luar
+document.addEventListener('click', (e) => {
+    const popup = document.getElementById('friendlist-popup');
+    if (popup && !document.getElementById('friends-count').contains(e.target)) {
+        popup.style.display = 'none';
+    }
+});
+    async function saveProfile(){
+        const newUsername = document.getElementById('edit-user').value;
+        const newBio = document.getElementById('edit-bio').value;
+        const oldPassword = document.getElementById('edit-old-password').value;
+        const newPassword = document.getElementById('edit-new-password').value;
+        const confirmPassword = document.getElementById('edit-confirm-password').value;
+        let finalProfilePicUrl = ""; 
+
+        // Validasi password kalau diisi
+        if (oldPassword || newPassword || confirmPassword) {
+            if (!oldPassword || !newPassword || !confirmPassword) {
+                alert('Isi semua field password!'); return;
+            }
+            if (newPassword !== confirmPassword) {
+                alert('Password baru tidak cocok!'); return;
+            }
+            if (newPassword.length < 6) {
+                alert('Password baru minimal 6 karakter!'); return;
+            }
+        }
+
+        try {
+            if (cropper) {
+                const blob = await new Promise(resolve => cropper.getCroppedCanvas({width: 400, height: 400}).toBlob(resolve));
+                const formData = new FormData();
+                formData.append('image', blob);
+
+                const uploadRes = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const uploadData = await uploadRes.json();
+                if(!uploadRes.ok) throw new Error(uploadData.error);
+                
+                finalProfilePicUrl = uploadData.imageUrl; 
+            }
+
+            // Change password kalau diisi
+            if (oldPassword && newPassword) {
+                const pwRes = await fetch('/api/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: viewedUser, oldPassword, newPassword })
+                });
+                const pwData = await pwRes.json();
+                if (!pwRes.ok) { alert(pwData.error); return; }
+            }
+
+            const response = await fetch('/api/profile', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    oldUsername: viewedUser,
+                    newUsername: newUsername,
+                    bio: newBio,
+                    profilePic: finalProfilePicUrl || undefined 
+                })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                if (newUsername && newUsername !== viewedUser) {
+                    localStorage.setItem('loggedInUser', newUsername);
+                    window.location.href = '/profile.html?user=' + newUsername;
+                } else {
+                    window.location.reload(); 
+                }
+            } else {
+                alert("ERROR: " + data.error);
+            }
+        } catch (err) {
+            alert("GAGAL: " + err.message);
+        }
+    }
+// FUNGSI UNTUK MENAMPILKAN POSTINGAN KHUSUS USER INI
+   async function loadUserPosts() {
+    if (viewedUser === "GUEST") return;
+    try {
+        const res = await fetch('/api/posts');
+        const allPosts = await res.json();
+        const userPosts = allPosts.filter(p => p.username === viewedUser);
+        
+        const container = document.getElementById('user-posts-container');
+        container.innerHTML = "";
+
+        if (userPosts.length === 0) {
+            container.innerHTML = "<div style='color:#666; text-align:center; font-family:Orbitron; padding:20px;'>NO_SIGNAL_DETECTED</div>";
+            return;
+        }
+
+        userPosts.forEach(post => {
+            const likeCount = Array.isArray(post.likes) ? post.likes.length : 0;
+            const d = new Date(post.timestamp);
+            const dateStr = d.toLocaleDateString('id-ID') + ' ' + d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+            const isOwner = myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase();
+            const postImageHTML = post.imageUrl 
+                ? `<div style="margin:10px 0; border:1px solid #999; padding:3px;"><img src="${post.imageUrl}" style="width:100%; max-height:350px; object-fit:contain; display:block; image-rendering:pixelated;"></div>` 
+                : '';
+
+            container.innerHTML += `
+            <div id="profile-post-${post._id}" style="border:1px dashed #999; padding:15px; margin-bottom:15px; background:rgba(0,0,0,0.03); clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div style="font-size:0.75rem; color:#666; font-family:'Orbitron';">LOG_DATE: ${dateStr}</div>
+                    ${isOwner ? `<button onclick="deletePostFromProfile('${post._id}')" style="background:#111; color:#ff4d4d; border:1px solid #ff4d4d; padding:3px 8px; font-family:'Orbitron'; font-size:0.55rem; cursor:pointer; letter-spacing:1px;">DEL</button>` : ''}
+                </div>
+                <div style="font-size:1.3rem; margin-bottom:10px; color:#111;">${post.content}</div>
+                ${postImageHTML}
+                <div style="font-size:0.75rem; color:#444; border-top:1px dashed #ccc; padding-top:8px;">
+                    ♥ ${likeCount} LIKES &nbsp;|&nbsp; 💬 ${post.comments ? post.comments.length : 0} COMMENTS
+                </div>
+            </div>`;
+        });
+    } catch (err) {
+        console.error("Gagal load memory:", err);
+    }
+}
+
+async function deletePostFromProfile(postId) {
+    if (!confirm("Yakin mau hapus postingan ini?")) return;
+    try {
+        await fetch(`/api/posts/${postId}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount })
+        });
+        // Hapus elemen dari DOM langsung + update counter di halaman
+        document.getElementById(`profile-post-${postId}`).remove();
+        const postsEl = document.getElementById('posts-count');
+        postsEl.innerText = Math.max(0, parseInt(postsEl.innerText) - 1);
+    } catch (err) {
+        console.error("Gagal hapus post:", err);
+    }
+}
+
+    // FUNGSI UNTUK ADD FRIEND
+    async function addFriend() {
+        if (!myAccount || myAccount === "null") return alert("Akses Ditolak: Silakan login terlebih dahulu!");
+        try {
+            const res = await fetch('/api/users/add-friend', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ myUsername: myAccount, friendUsername: viewedUser })
+            });
+            const data = await res.json();
+            
+            if (res.ok) {
+                alert(`Sistem: Berhasil menambahkan @${viewedUser} ke daftar teman!`);
+                loadProfile(); // Refresh tampilan profil biar angkanya nambah
+            } else {
+                alert("Gagal: " + data.error);
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // Ping lastOnline tiap 30 detik
+async function pingOnline() {
+    if (!myAccount || myAccount === 'null') return;
+    await fetch('http://localhost:3000/api/users/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: myAccount })
+    });
+}
+pingOnline();
+setInterval(pingOnline, 30000);
+
+    // Panggil fungsi menampilkan post bersamaan dengan load profile
+    loadUserPosts();
+    loadProfile();
+
+</script>
+<!-- TARUH INI SEBELUM </body> -->
+ 
+<div id="friendlist-popup" style="display:none; position:fixed; z-index:9999; background:#efefef; border:2px solid #111; min-width:220px; box-shadow:5px 5px 0 #111; padding:12px; font-size:1rem; font-family:'VT323';">
+    <div style="font-family:'Orbitron'; font-size:0.6rem; color:#555; border-bottom:1px dashed #999; padding-bottom:6px; margin-bottom:8px;">[ FRIEND_LIST ]</div>
+    <div id="friendlist-items">Loading...</div>
+</div>
+
+<!-- STORY UPLOAD MODAL -->
+<div id="story-upload-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:99999; display:none; align-items:center; justify-content:center;">
+    <div style="background:#fff; border:2px solid #111; width:90%; max-width:420px; padding:20px; position:relative; box-shadow:5px 5px 0 #111;">
+        <div style="font-family:'Orbitron'; font-size:0.65rem; margin-bottom:15px; display:flex; justify-content:space-between;">
+            <span>[ UPLOAD_STORY ]</span>
+            <span style="cursor:pointer;" onclick="closeStoryUpload()">✕</span>
+        </div>
+
+        <!-- Preview area -->
+        <div id="story-preview-wrap" style="width:100%; aspect-ratio:9/16; background:#eee; border:1px dashed #111; position:relative; overflow:hidden; margin-bottom:12px; display:none;">
+            <img id="story-preview-img" src="" style="width:100%; height:100%; object-fit:contain; background:#000;">
+            <!-- Caption overlay draggable -->
+            <div id="story-caption-overlay" style="position:absolute; left:50%; top:80%; transform:translate(-50%,-50%); cursor:move; user-select:none; background:rgba(0,0,0,0.45); color:#fff; padding:4px 10px; font-family:'VT323'; font-size:1.2rem; white-space:pre-wrap; text-align:center; min-width:40px; min-height:20px; display:none;"></div>
+        </div>
+
+        <input type="file" id="story-file-input" accept="image/*" style="margin-bottom:10px; width:100%; font-family:'VT323';" onchange="previewStory(this)">
+        
+        <input type="text" id="story-caption-input" placeholder="Tambah caption... (opsional)" style="width:100%; margin-bottom:10px; font-family:'VT323'; font-size:1rem; padding:8px; border:1px solid #111; box-sizing:border-box;" oninput="updateCaptionOverlay()">
+
+        <div style="margin-bottom:12px;">
+            <span style="font-family:'VT323'; font-size:0.85rem;">PRIVACY: </span>
+            <select id="story-privacy" style="font-family:'VT323'; font-size:1rem; border:1px solid #111; padding:4px;">
+                <option value="public">PUBLIC</option>
+                <option value="friends">FRIENDS ONLY</option>
+            </select>
+        </div>
+
+        <button onclick="submitStory()" style="width:100%; background:#111; color:#fff; border:none; padding:10px; font-family:'Orbitron'; font-size:0.65rem; cursor:pointer;">[ POST_STORY ]</button>
+    </div>
+</div>
+<style>
+
+/* ================================================= */
+/* STORY SYSTEM — Y2K BRUTAL BNW */
+/* ================================================= */
+
+#story-upload-modal,
+#story-viewer-modal,
+#story-stats-modal{
+
+    backdrop-filter:
+    blur(8px)
+    grayscale(.15);
+}
+
+/* ================================================= */
+/* UPLOAD MODAL */
+/* ================================================= */
+
+#story-upload-modal{
+
+    background:
+    rgba(0,0,0,.82);
+}
+
+#story-upload-modal > div{
+
+    background:
+    linear-gradient(
+    180deg,
+    #ffffff,
+    #dfdfdf);
+
+    border:
+    2px solid #111 !important;
+
+    width:90%;
+
+    max-width:430px;
+
+    padding:22px !important;
+
+    position:relative;
+
+    overflow:hidden;
+
+    clip-path:polygon(
+    16px 0,
+    100% 0,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    0 100%,
+    0 16px);
+
+    box-shadow:
+    8px 8px 0 #111,
+    inset 0 0 0 1px #fff !important;
+}
+
+/* chrome lines */
+
+#story-upload-modal > div::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 18px,
+    rgba(0,0,0,.03) 19px);
+
+    pointer-events:none;
+}
+
+/* system text */
+
+#story-upload-modal > div::after{
+
+    content:"STORY_TRANSMISSION";
+
+    position:absolute;
+
+    top:10px;
+    right:12px;
+
+    font-family:'Orbitron';
+
+    font-size:.42rem;
+
+    color:#666;
+
+    letter-spacing:2px;
+}
+
+/* ================================================= */
+/* HEADER */
+/* ================================================= */
+
+#story-upload-modal span{
+
+    color:#111 !important;
+}
+
+/* close */
+
+#story-upload-modal span[onclick]{
+
+    width:28px;
+
+    height:28px;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    background:#fff;
+
+    border:2px solid #111;
+
+    cursor:pointer;
+
+    transition:.15s;
+
+    clip-path:polygon(
+    6px 0,
+    100% 0,
+    100% calc(100% - 6px),
+    calc(100% - 6px) 100%,
+    0 100%,
+    0 6px);
+}
+
+#story-upload-modal span[onclick]:hover{
+
+    background:#d5d5d5;
+
+    transform:
+    translate(2px,2px);
+}
+
+/* ================================================= */
+/* PREVIEW */
+/* ================================================= */
+
+#story-preview-wrap{
+
+    background:
+    linear-gradient(
+    135deg,
+    #e6e6e6,
+    #cfcfcf) !important;
+
+    border:
+    2px dashed #111 !important;
+
+    clip-path:polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px);
+
+    box-shadow:
+    5px 5px 0 #111;
+
+    overflow:hidden;
+}
+
+#story-preview-wrap::before{
+
+    content:"PREVIEW_MODE";
+
+    position:absolute;
+
+    top:8px;
+    right:10px;
+
+    font-family:'Orbitron';
+
+    font-size:.4rem;
+
+    color:#666;
+
+    letter-spacing:2px;
+
+    z-index:5;
+}
+
+#story-preview-img{
+
+    object-fit:cover !important;
+
+    filter:
+    contrast(1.05)
+    grayscale(.08);
+}
+
+/* ================================================= */
+/* CAPTION OVERLAY */
+/* ================================================= */
+
+#story-caption-overlay{
+
+    background:
+    rgba(255,255,255,.16) !important;
+
+    backdrop-filter:
+    blur(5px);
+
+    border:
+    1px solid rgba(255,255,255,.28);
+
+    color:#000000 !important;
+
+    padding:
+    8px
+    14px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1.35rem !important;
+
+    box-shadow:
+    0 0 18px rgba(255,255,255,.12);
+}
+
+/* ================================================= */
+/* FILE INPUT */
+/* ================================================= */
+
+#story-file-input{
+
+    width:100%;
+
+    margin-bottom:12px !important;
+
+    background:
+    linear-gradient(
+    180deg,
+    #fff,
+    #ececec);
+
+    border:
+    2px solid #111 !important;
+
+    padding:12px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1rem;
+
+    color:#111;
+
+    clip-path:polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px);
+
+    box-shadow:
+    4px 4px 0 #111;
+}
+
+#story-file-input::file-selector-button{
+
+    background:#111;
+
+    color:#fff;
+
+    border:none;
+
+    padding:
+    8px
+    12px;
+
+    margin-right:12px;
+
+    font-family:'Orbitron';
+
+    font-size:.5rem;
+
+    cursor:pointer;
+}
+
+/* ================================================= */
+/* INPUT */
+/* ================================================= */
+
+#story-caption-input{
+
+    width:100%;
+
+    margin-bottom:12px !important;
+
+    background:
+    linear-gradient(
+    180deg,
+    #fff,
+    #ececec);
+
+    border:
+    2px solid #111 !important;
+
+    color:#111 !important;
+
+    padding:
+    14px
+    16px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1.15rem !important;
+
+    outline:none;
+
+    box-sizing:border-box;
+
+    clip-path:polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px);
+
+    box-shadow:
+    4px 4px 0 #111;
+
+    transition:.15s;
+}
+
+#story-caption-input:focus{
+
+    transform:
+    translate(2px,2px);
+
+    box-shadow:
+    2px 2px 0 #111;
+}
+
+#story-caption-input::placeholder{
+
+    color:#666;
+}
+
+/* ================================================= */
+/* SELECT */
+/* ================================================= */
+
+#story-privacy{
+
+    background:#fff !important;
+
+    border:
+    2px solid #111 !important;
+
+    padding:
+    10px
+    12px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1rem !important;
+
+    color:#111 !important;
+
+    box-shadow:
+    3px 3px 0 #111;
+}
+
+/* ================================================= */
+/* POST BTN */
+/* ================================================= */
+
+#story-upload-modal button{
+
+    background:
+    linear-gradient(
+    180deg,
+    #1f1f1f,
+    #111) !important;
+
+    color:#fff !important;
+
+    border:
+    2px solid #111 !important;
+
+    padding:
+    12px !important;
+
+    font-family:'Orbitron' !important;
+
+    font-size:.58rem !important;
+
+    letter-spacing:2px;
+
+    cursor:pointer;
+
+    transition:.15s;
+
+    clip-path:polygon(
+    10px 0,
+    100% 0,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    0 100%,
+    0 10px);
+
+    box-shadow:
+    4px 4px 0 #000;
+}
+
+#story-upload-modal button:hover{
+
+    background:
+    linear-gradient(
+    180deg,
+    #3a3a3a,
+    #1a1a1a) !important;
+
+    transform:
+    translate(2px,2px);
+
+    box-shadow:
+    2px 2px 0 #000;
+}
+
+/* ================================================= */
+/* STORY VIEWER */
+/* ================================================= */
+
+#story-viewer-modal{
+
+    background:#000 !important;
+}
+
+/* image */
+
+#sv-image{
+
+    object-fit:contain !important;
+
+    background:#000;
+
+    filter:
+    contrast(1.05)
+    grayscale(.04);
+}
+
+/* ================================================= */
+/* PROFILE PIC FIX */
+/* ================================================= */
+
+#sv-avatar{
+
+    width:38px !important;
+
+    height:38px !important;
+
+    border:
+    2px solid #fff;
+
+    background:
+    linear-gradient(
+    135deg,
+    #fff,
+    #777,
+    #111);
+
+    background-size:cover !important;
+
+    background-position:center !important;
+
+    position:relative;
+
+    overflow:hidden;
+
+    box-shadow:
+    0 0 14px rgba(255,255,255,.12);
+}
+
+/* chrome shine */
+
+#sv-avatar::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    linear-gradient(
+    135deg,
+    rgba(255,255,255,.35),
+    transparent 35%);
+
+    pointer-events:none;
+}
+
+/* ================================================= */
+/* USERNAME */
+/* ================================================= */
+
+#sv-username{
+
+    color:#fff !important;
+
+    font-family:'Orbitron' !important;
+
+    font-size:.6rem !important;
+
+    letter-spacing:1px;
+}
+
+/* ================================================= */
+/* CAPTION */
+/* ================================================= */
+
+#sv-caption{
+
+    background:
+    rgba(0, 0, 0, 0.53) !important;
+
+    backdrop-filter:
+    blur(5px);
+
+    border:
+    1px solid rgba(255,255,255,.18);
+
+    color:#fff !important;
+
+    padding:
+    8px
+    14px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1.35rem !important;
+
+    border-radius:0 !important;
+
+
+}
+
+/* ================================================= */
+/* BUTTONS */
+/* ================================================= */
+
+#sv-like-btn,
+#story-viewer-modal button{
+
+    clip-path:polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px);
+
+    transition:.15s;
+}
+
+#sv-like-btn:hover,
+#story-viewer-modal button:hover{
+
+    transform:
+    translateY(-2px);
+
+    background:
+    rgba(255,255,255,.18) !important;
+}
+
+/* ================================================= */
+/* REPLY INPUT */
+/* ================================================= */
+
+#sv-reply-input{
+
+    background:
+    rgba(255,255,255,.08) !important;
+
+    backdrop-filter:blur(4px);
+
+    border:
+    1px solid rgba(255,255,255,.35) !important;
+
+    color:#fff !important;
+
+    padding:
+    8px
+    12px !important;
+
+    font-family:'VT323' !important;
+
+    font-size:1rem !important;
+
+    outline:none;
+}
+
+#sv-reply-input::placeholder{
+
+    color:#d5d5d5;
+}
+
+/* ================================================= */
+/* STATS MODAL */
+/* ================================================= */
+
+#story-stats-modal{
+
+    background:
+    rgba(0,0,0,.72) !important;
+}
+
+#story-stats-modal > div{
+
+    background:
+    linear-gradient(
+    180deg,
+    #fff,
+    #e4e4e4);
+
+    border:
+    2px solid #111 !important;
+
+    box-shadow:
+    0 -6px 0 #111 !important;
+
+    clip-path:polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px);
+}
+
+</style>
+<!-- STORY VIEWER MODAL -->
+<div id="story-viewer-modal" style="display:none; position:fixed; inset:0; background:#000; z-index:99998; flex-direction:column; align-items:center; justify-content:center;">
+    <div id="story-progress-wrap" style="position:absolute; top:10px; left:10px; right:10px; display:flex; gap:4px; z-index:2;"></div>
+    <div style="position:absolute; top:25px; left:10px; right:10px; display:flex; align-items:center; gap:10px; z-index:2;">
+        <div id="sv-avatar" style="width:36px; height:36px; background:#333; background-size:cover; background-position:center;"></div>
+        <span id="sv-username" style="color:#fff; font-family:'Orbitron'; font-size:0.6rem;"></span>
+        <span id="sv-time" style="color:#aaa; font-family:'VT323'; font-size:0.85rem; margin-left:auto;"></span>
+        <span onclick="closeStoryViewer()" style="color:#fff; cursor:pointer; font-size:1.2rem; padding:4px 8px;">✕</span>
+    </div>
+
+
+    <!-- Image -->
+    <img id="sv-image" src="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000;">
+
+    <!-- Delete (owner only) -->
+    <div id="sv-delete-wrap" style="display:none; position:absolute; top:55px; right:10px; z-index:3;">
+        <button onclick="deleteCurrentStory()" style="background:red; color:#fff; border:none; font-family:'Orbitron'; font-size:0.45rem; padding:4px 8px; cursor:pointer;">DEL</button>
+    </div>
+
+    <!-- Caption -->
+    <div id="sv-caption" style="position:absolute; color:#fff; font-family:'VT323'; font-size:1.3rem; background:rgba(0,0,0,0.45); padding:4px 12px; text-align:center; pointer-events:none;"></div>
+
+    <!-- Like + reply + views (bottom) -->
+    <div id="sv-bottom-viewer" style="position:absolute; bottom:20px; left:50%; transform:translateX(-50%); width:90%; max-width:500px; z-index:2;">
+        <div style="display:flex; gap:8px; align-items:center;">
+            <button id="sv-like-btn" onclick="likeCurrentStory()" style="background:none; border:1px solid #fff; color:#fff; font-family:'Orbitron'; font-size:0.55rem; padding:6px 12px; cursor:pointer; flex-shrink:0;">♥ LIKE</button>
+            <span id="sv-like-count" style="color:#fff; font-family:'VT323'; font-size:1rem; flex-shrink:0;"></span>
+            <input id="sv-reply-input" type="text" placeholder="Reply..." style="flex:1; background:rgba(255,255,255,0.1); border:1px solid #fff; color:#fff; font-family:'VT323'; font-size:1rem; padding:6px 10px; min-width:0;">
+            <label style="color:#aaa; font-family:'VT323'; font-size:0.8rem; display:flex; align-items:center; gap:3px; flex-shrink:0; cursor:pointer;">
+                <input type="checkbox" id="sv-reply-private"> Private
+            </label>
+            <button onclick="replyCurrentStory()" style="background:#fff; color:#111; border:none; font-family:'Orbitron'; font-size:0.5rem; padding:6px 10px; cursor:pointer; flex-shrink:0;">SEND</button>
+        </div>
+    </div>
+    <!-- Owner only: views counter -->
+    <div id="sv-bottom-owner" style="display:none; position:absolute; bottom:20px; left:50%; transform:translateX(-50%); width:90%; max-width:500px; z-index:2;">
+        <div onclick="showStoryStats()" style="display:flex; align-items:center; gap:8px; cursor:pointer; background:rgba(0,0,0,0.4); padding:10px 14px; border:1px solid rgba(255,255,255,0.3);">
+            <span style="color:#fff; font-family:'VT323'; font-size:1.3rem;">👁</span>
+            <span id="sv-view-num" style="color:#fff; font-family:'VT323'; font-size:1.3rem;"></span>
+            <span style="color:#aaa; font-family:'VT323'; font-size:1rem;">viewers — tap to see list</span>
+        </div>
+    </div>
+
+    <!-- Nav prev/next -->
+    <div onclick="prevStory()" style="position:absolute; left:0; top:0; width:35%; height:100%; cursor:pointer; z-index:1;"></div>
+    <div onclick="nextStory()" style="position:absolute; right:0; top:0; width:35%; height:100%; cursor:pointer; z-index:1;"></div>
+</div>
+
+<!-- STORY STATS MODAL (views + likes + replies) -->
+<div id="story-stats-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:99999; align-items:flex-end; justify-content:center;">
+    <div style="background:#fff; border:2px solid #111; width:100%; max-width:420px; max-height:60vh; overflow-y:auto; padding:20px; box-shadow:0 -4px 0 #111;">
+        <div style="font-family:'Orbitron'; font-size:0.6rem; margin-bottom:12px; display:flex; justify-content:space-between;">
+            <span>[ STORY_STATS ]</span>
+            <span style="cursor:pointer;" onclick="closeStoryStats()">✕</span>
+        </div>
+        <div id="stats-views-list" style="margin-bottom:12px;"></div>
+        <div id="stats-likes-list" style="margin-bottom:12px;"></div>
+        <div id="stats-replies-list"></div>
+    </div>
+</div>
+<script>
+// =============================================
+// STORY — UPLOAD
+// =============================================
+let storyFile = null;
+let captionPos = { x: 50, y: 80 };
+
+function openStoryUpload() {
+    document.getElementById('story-upload-modal').style.display = 'flex';
+}
+function closeStoryUpload() {
+    document.getElementById('story-upload-modal').style.display = 'none';
+    storyFile = null;
+    document.getElementById('story-file-input').value = '';
+    document.getElementById('story-preview-wrap').style.display = 'none';
+    document.getElementById('story-caption-input').value = '';
+}
+
+function previewStory(input) {
+    const file = input.files[0];
+    if (!file) return;
+    storyFile = file;
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('story-preview-img').src = e.target.result;
+        document.getElementById('story-preview-wrap').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+}
+
+function updateCaptionOverlay() {
+    const text = document.getElementById('story-caption-input').value;
+    const overlay = document.getElementById('story-caption-overlay');
+    overlay.textContent = text;
+    overlay.style.display = text ? 'block' : 'none';
+}
+
+// Draggable caption
+(function() {
+    let dragging = false, startX, startY, startLeft, startTop;
+    document.addEventListener('DOMContentLoaded', () => {
+        const overlay = document.getElementById('story-caption-overlay');
+        const wrap = document.getElementById('story-preview-wrap');
+        overlay.addEventListener('mousedown', e => {
+            dragging = true;
+            startX = e.clientX; startY = e.clientY;
+            const rect = overlay.getBoundingClientRect();
+            const wrapRect = wrap.getBoundingClientRect();
+            startLeft = ((rect.left + rect.width/2 - wrapRect.left) / wrapRect.width) * 100;
+            startTop = ((rect.top + rect.height/2 - wrapRect.top) / wrapRect.height) * 100;
+            e.preventDefault();
+        });
+        document.addEventListener('mousemove', e => {
+            if (!dragging) return;
+            const wrapRect = wrap.getBoundingClientRect();
+            const dx = ((e.clientX - startX) / wrapRect.width) * 100;
+            const dy = ((e.clientY - startY) / wrapRect.height) * 100;
+            captionPos.x = Math.min(90, Math.max(10, startLeft + dx));
+            captionPos.y = Math.min(90, Math.max(10, startTop + dy));
+            overlay.style.left = captionPos.x + '%';
+            overlay.style.top = captionPos.y + '%';
+        });
+        document.addEventListener('mouseup', () => dragging = false);
+    });
+})();
+
+async function submitStory() {
+    if (!storyFile) { alert('Pilih gambar dulu!'); return; }
+    const caption = document.getElementById('story-caption-input').value;
+    const privacy = document.getElementById('story-privacy').value;
+
+    const formData = new FormData();
+    formData.append('image', storyFile);
+    formData.append('username', myAccount);
+    formData.append('caption', caption);
+    formData.append('captionX', captionPos.x);
+    formData.append('captionY', captionPos.y);
+    formData.append('privacy', privacy);
+
+    try {
+        const res = await fetch('/api/stories', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) {
+            closeStoryUpload();
+            loadMyStories();
+            alert('Story berhasil dipost!');
+        } else { alert(data.error); }
+    } catch (err) { alert('Gagal upload story!'); }
+}
+
+// =============================================
+// STORY — VIEWER
+// =============================================
+let currentStories = [];
+let currentStoryIdx = 0;
+let storyTimer = null;
+
+function viewMyStories() {
+    if (myAccount === viewedUser) {
+        // Load my own stories
+        fetch(`/api/stories/${viewedUser}`)
+            .then(r => r.json())
+            .then(stories => {
+                if (!stories.length) { openStoryUpload(); return; }
+                openStoryViewer(stories, 0);
+            });
+    } else {
+        // View someone else's stories
+        fetch(`/api/stories/${viewedUser}`)
+            .then(r => r.json())
+            .then(stories => {
+                if (!stories.length) return;
+                openStoryViewer(stories, 0);
+            });
+    }
+}
+
+function openStoryViewer(stories, idx) {
+    currentStories = stories;
+    currentStoryIdx = idx;
+    document.getElementById('story-viewer-modal').style.display = 'block';
+    renderStory();
+}
+
+function closeStoryViewer() {
+    document.getElementById('story-viewer-modal').style.display = 'none';
+    if (storyTimer) clearTimeout(storyTimer);
+}
+
+function renderStory() {
+    if (!currentStories.length) { closeStoryViewer(); return; }
+    const s = currentStories[currentStoryIdx];
+
+    document.getElementById('sv-image').src = s.imageUrl;
+    document.getElementById('sv-username').textContent = '@' + s.username;
+    document.getElementById('sv-time').textContent = new Date(s.createdAt).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+
+    // Fetch profile pic for avatar
+    fetch(`/api/profile/${s.username}`)
+        .then(r => r.json())
+        .then(data => {
+            const avatar = document.getElementById('sv-avatar');
+            if (data.profilePic) {
+                avatar.style.backgroundImage = `url('${data.profilePic}')`;
+                avatar.style.backgroundSize = 'cover';
+                avatar.style.backgroundPosition = 'center';
+            }
+        }).catch(() => {});
+
+    // Caption
+    const cap = document.getElementById('sv-caption');
+    cap.textContent = s.caption || '';
+    cap.style.display = s.caption ? 'block' : 'none';
+    cap.style.left = (s.captionX || 50) + '%';
+    cap.style.top = (s.captionY || 80) + '%';
+    cap.style.transform = 'translate(-50%, -50%)';
+
+    // Delete button + bottom bar — owner vs viewer
+    const isOwner = s.username === myAccount;
+    document.getElementById('sv-delete-wrap').style.display = isOwner ? 'block' : 'none';
+    document.getElementById('sv-bottom-owner').style.display = isOwner ? 'block' : 'none';
+    document.getElementById('sv-bottom-viewer').style.display = isOwner ? 'none' : 'flex';
+
+    if (isOwner) {
+        document.getElementById('sv-view-num').textContent = s.views?.length || 0;
+    } else {
+        // Likes for viewer
+        const liked = s.likes?.some(l => l.username === myAccount);
+        document.getElementById('sv-like-btn').style.background = liked ? '#fff' : 'none';
+        document.getElementById('sv-like-btn').style.color = liked ? '#111' : '#fff';
+        document.getElementById('sv-like-count').textContent = (s.likes?.length || 0) + ' likes';
+    }
+
+    // Progress bars
+    const wrap = document.getElementById('story-progress-wrap');
+    wrap.innerHTML = currentStories.map((_, i) =>
+        `<div style="flex:1; height:2px; background:${i < currentStoryIdx ? '#fff' : i === currentStoryIdx ? '#ccc' : 'rgba(255,255,255,0.3)'}; border-radius:1px;"></div>`
+    ).join('');
+
+    // Auto advance after 5s
+    if (storyTimer) clearTimeout(storyTimer);
+    storyTimer = setTimeout(() => nextStory(), 5000);
+
+    // Record view
+    if (myAccount && s.username !== myAccount) {
+        fetch(`/api/stories/${s._id}/view`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount })
+        });
+    }
+}
+
+function nextStory() {
+    if (currentStoryIdx < currentStories.length - 1) {
+        currentStoryIdx++;
+        renderStory();
+    } else {
+        closeStoryViewer();
+    }
+}
+
+function prevStory() {
+    if (currentStoryIdx > 0) {
+        currentStoryIdx--;
+        renderStory();
+    }
+}
+
+async function likeCurrentStory() {
+    const s = currentStories[currentStoryIdx];
+    const res = await fetch(`/api/stories/${s._id}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: myAccount })
+    });
+    const data = await res.json();
+    currentStories[currentStoryIdx].likes = data.likes;
+    renderStory();
+}
+
+async function replyCurrentStory() {
+    const s = currentStories[currentStoryIdx];
+    const text = document.getElementById('sv-reply-input').value.trim();
+    if (!text) return;
+    const isPrivate = document.getElementById('sv-reply-private').checked;
+    try {
+        const res = await fetch(`/api/stories/${s._id}/reply`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount, text, isPrivate })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            currentStories[currentStoryIdx].replies = data.replies;
+            document.getElementById('sv-reply-input').value = '';
+            alert('Reply terkirim!');
+        } else {
+            alert(data.error || 'Gagal reply!');
+        }
+    } catch(e) { alert('Gagal reply, cek koneksi!'); }
+}
+
+async function deleteCurrentStory() {
+    if (!confirm('Hapus story ini?')) return;
+    const s = currentStories[currentStoryIdx];
+    try {
+        const res = await fetch(`/api/stories/${s._id}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount })
+        });
+        if (res.ok) {
+            currentStories.splice(currentStoryIdx, 1);
+            if (!currentStories.length) { closeStoryViewer(); loadMyStories(); return; }
+            if (currentStoryIdx >= currentStories.length) currentStoryIdx = currentStories.length - 1;
+            renderStory();
+            loadMyStories();
+        } else {
+            alert('Gagal hapus story!');
+        }
+    } catch(e) { alert('Gagal hapus story!'); }
+}
+
+async function showStoryStats() {
+    if (currentStories[currentStoryIdx]?.username !== myAccount) return;
+    // Pause auto advance
+    if (storyTimer) { clearTimeout(storyTimer); storyTimer = null; }
+
+    const s = currentStories[currentStoryIdx];
+    document.getElementById('story-stats-modal').style.display = 'flex';
+    document.getElementById('stats-views-list').innerHTML = '<div style="font-family:VT323; color:#999;">Loading...</div>';
+
+    try {
+        const fresh = await fetch(`/api/stories/${s._id}/stats`).then(r => r.json());
+        const views = fresh.views || [];
+        const likes = fresh.likes || [];
+        const replies = fresh.replies || [];
+
+        currentStories[currentStoryIdx].views = views;
+        currentStories[currentStoryIdx].likes = likes;
+        currentStories[currentStoryIdx].replies = replies;
+
+        document.getElementById('stats-views-list').innerHTML = `
+            <div style="font-family:'Orbitron'; font-size:0.55rem; margin-bottom:6px;">👁 VIEWS (${views.length})</div>
+            ${views.map(v => `<div style="font-family:'VT323'; font-size:1rem; padding:3px 0; border-bottom:1px dashed #eee; cursor:pointer;" onclick="window.location.href='/profile.html?user=${v.username}'">@${v.username}</div>`).join('') || '<div style="font-family:VT323; color:#999;">Belum ada yang lihat</div>'}
+        `;
+        document.getElementById('stats-likes-list').innerHTML = `
+            <div style="font-family:'Orbitron'; font-size:0.55rem; margin-bottom:6px; margin-top:10px;">♥ LIKES (${likes.length})</div>
+            ${likes.map(l => `<div style="font-family:'VT323'; font-size:1rem; padding:3px 0; border-bottom:1px dashed #eee; cursor:pointer;" onclick="window.location.href='/profile.html?user=${l.username}'">@${l.username}</div>`).join('') || '<div style="font-family:VT323; color:#999;">Belum ada yang like</div>'}
+        `;
+        document.getElementById('stats-replies-list').innerHTML = `
+            <div style="font-family:'Orbitron'; font-size:0.55rem; margin-bottom:6px; margin-top:10px;">💬 REPLIES (${replies.length})</div>
+            ${replies.length ? replies.map(r => `
+                <div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-bottom:1px dashed #eee; cursor:pointer;" onclick="window.location.href='/profile.html?user=${r.username}'">
+                    <div id="reply-avatar-${r.username}" style="width:28px; height:28px; border:1px solid #111; background:#eee; background-size:cover; background-position:center; flex-shrink:0;"></div>
+                    <div>
+                        <span style="font-family:'Orbitron'; font-size:0.5rem;">@${r.username}</span>
+                        ${r.isPrivate ? '<span>🔒</span>' : ''}
+                        <div style="font-family:'VT323'; font-size:1rem;">${r.text}</div>
+                    </div>
+                </div>
+            `).join('') : '<div style="font-family:VT323; color:#999;">Belum ada reply</div>'}
+        `;
+        const replyUsernames = [...new Set(replies.map(r => r.username))];
+        replyUsernames.forEach(username => {
+            fetch(`/api/profile/${username}`).then(r => r.json()).then(data => {
+                const el = document.getElementById(`reply-avatar-${username}`);
+                if (el && data.profilePic) el.style.backgroundImage = `url('${data.profilePic}')`;
+            }).catch(() => {});
+        });
+    } catch(e) {
+        document.getElementById('stats-views-list').innerHTML = '<div style="font-family:VT323; color:red;">Gagal load stats!</div>';
+    }
+}
+
+function closeStoryStats() {
+    document.getElementById('story-stats-modal').style.display = 'none';
+    // Resume timer after closing stats
+    if (!storyTimer) storyTimer = setTimeout(() => nextStory(), 5000);
+}
+
+async function loadMyStories() {
+    const stories = await fetch(`/api/stories/${viewedUser}`).then(r => r.json());
+    const ring = document.getElementById('story-ring');
+    const addBtn = document.getElementById('story-add-btn');
+    if (myAccount === viewedUser) {
+        addBtn.style.display = 'flex';
+    }
+    if (stories.length > 0) {
+        ring.style.display = 'block';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadMyStories);
+</script>
+</body>
+</html>

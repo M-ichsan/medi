@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<link rel="stylesheet" href="/avatar-frame.css">
+<link rel="stylesheet" href="/relations.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - Settings</title>
+<script src="/medi-core.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/medi-ui.css">
+<style>
+:root { --soft:var(--ms-g-6f6f6f,#6f6f6f); --ok:#00b34a; --danger:var(--ms-c-d62828,#d62828); }
+* { margin:0; padding:0; box-sizing:border-box; }
+.mu-panel[id] { scroll-margin-top:16px; }
+#content { flex-direction:column; gap:18px; }
+
+/* baris pengaturan */
+.row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 8px; margin:0 -8px; border-bottom:1px dashed var(--ms-gb-bbbbbb,#bbbbbb); transition:background .12s; }
+.row:last-child { border-bottom:none; }
+.row:hover { background:rgba(0,0,0,.045); }
+.row .txt { min-width:0; flex:1; }
+.row .name { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.66rem; letter-spacing:1.5px; font-weight:700; }
+.row .desc { color:var(--soft); font-size:1.1rem; line-height:1.05; margin-top:5px; }
+
+/* toggle slot ON/OFF */
+.switch { position:relative; width:68px; height:30px; flex-shrink:0; }
+.switch input { position:absolute; inset:0; opacity:0; cursor:pointer; margin:0; z-index:2; width:100%; height:100%; }
+.switch .track { position:absolute; inset:0; background:var(--ms-gbg-d4d4d4,#d4d4d4); border:2px solid var(--ms-line,#111111); transition:.15s; box-shadow:inset 3px 3px 0 rgba(0,0,0,.12);
+    clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px); }
+.switch .track::after { content:"OFF"; position:absolute; right:9px; top:50%; transform:translateY(-50%); font:700 .5rem var(--ms-font-display,'Orbitron',sans-serif); letter-spacing:1px; color:var(--ms-gt-555555,#555555); }
+.switch .knob { position:absolute; top:5px; left:5px; width:16px; height:16px; background:var(--ms-dark,#111111); transition:.15s; z-index:1; }
+.switch input:checked ~ .track { background:var(--ms-dark,#111111); }
+.switch input:checked ~ .track::after { content:"ON"; left:10px; right:auto; color:var(--ms-on-dark,#ffffff); }
+.switch input:checked ~ .knob { transform:translateX(38px); background:var(--ms-surface,#ffffff); }
+.switch input:focus-visible ~ .track { outline:3px dashed var(--ms-dark,#111111); outline-offset:2px; }
+.switch input:disabled { cursor:progress; }
+.switch input:disabled ~ .track { opacity:.6; }
+
+.btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+a.mu-btn { display:inline-block; text-decoration:none; text-align:center; }
+.person { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px dashed var(--ms-gb-bbbbbb,#bbbbbb); }
+.person:last-child { border-bottom:none; }
+.person .pic { width:36px; height:36px; border:2px solid var(--ms-line,#111111); background:var(--ms-gbg-dddddd,#dddddd) center/cover; flex-shrink:0; }
+.person .nm { flex:1; min-width:0; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.62rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.empty { color:var(--soft); padding:6px 0; }
+.form-grid { display:grid; gap:8px; margin-top:10px; max-width:420px; }
+.hint { color:var(--soft); font-size:1.05rem; }
+
+/* kartu pengguna di sidebar */
+.me-card { display:flex; flex-direction:column; gap:4px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed var(--ms-gb-999999,#999999); }
+.me-card b { font:700 1.6rem var(--ms-font-mono,'VT323',monospace); word-break:break-all; }
+.me-card span { color:var(--soft); font-size:1.05rem; letter-spacing:1px; }
+
+#status {
+    position:fixed; left:50%; bottom:20px; transform:translateX(-50%) translateY(20px); opacity:0; pointer-events:none;
+    background:var(--ms-dark,#111111); color:var(--ms-on-dark,#ffffff); border:2px solid var(--ms-white,#ffffff); padding:10px 16px; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.65rem; letter-spacing:2px;
+    transition:.2s; z-index:50; max-width:90vw; text-align:center;
+}
+#status.show { opacity:1; transform:translateX(-50%) translateY(0); }
+#status.err { background:var(--danger); border-color:var(--danger); }
+.loading { color:var(--ms-on-dark,#ffffff); text-align:center; font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.7rem; letter-spacing:3px; padding:40px 0; }
+@media (max-width:900px) { .row { align-items:flex-start; } .form-grid { max-width:none; } .me-card { display:none; } }
+</style>
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+<script src="/link-preview.js"></script>
+<script src="/avatar-frame.js"></script>
+<script src="/relations.js"></script>
+</head>
+<body class="mu-body">
+<div class="mu-shell">
+    <aside class="mu-side">
+        <div class="mu-panel">
+            <div class="mu-logo">MEDI</div>
+            <div class="mu-tag"><span>[ SETTINGS_MODULE ]</span></div>
+            <div class="me-card"><b id="me-name">@…</b><span>STATUS: ONLINE</span></div>
+            <nav class="mu-nav scroll" id="sec-nav" aria-label="Bagian pengaturan"><a class="mu-item" href="#sec-tampilan" data-sec="sec-tampilan"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg></span><span class="mu-tx">TAMPILAN</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-privasi" data-sec="sec-privasi"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></span><span class="mu-tx">PRIVASI</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-hubungan" data-sec="sec-hubungan"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.600-7 10-7 10z"/></svg></span><span class="mu-tx">HUBUNGAN</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-notif" data-sec="sec-notif"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4z"/><path d="M10 21h4"/></svg></span><span class="mu-tx">NOTIFIKASI</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-blokir" data-sec="sec-blokir"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg></span><span class="mu-tx">BLOKIR</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-mute" data-sec="sec-mute"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6M21 9l-4 6"/></svg></span><span class="mu-tx">MUTE</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-akun" data-sec="sec-akun"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="mu-tx">AKUN</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-perangkat" data-sec="sec-perangkat"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/></svg></span><span class="mu-tx">PERANGKAT</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-bahaya" data-sec="sec-bahaya"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg></span><span class="mu-tx">SESI & BAHAYA</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#sec-bantuan" data-sec="sec-bantuan"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 4M12 17v.5"/></svg></span><span class="mu-tx">BANTUAN</span><span class="mu-ar">&#9656;</span></a></nav>
+        </div>
+        <div class="mu-panel">
+            <div class="mu-tag"><span>[ GO_TO ]</span></div>
+            <nav class="mu-nav scroll compact plain" aria-label="Menu"><a class="mu-item" href="/home.html"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M3 11l9-8 9 8v10H3z"/></svg></span><span class="mu-tx">HOME</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="/explore.html"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M9 3L7 21M17 3l-2 18M4 8h17M3 16h17"/></svg></span><span class="mu-tx">EXPLORE</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="#" id="profile-link"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="mu-tx">MY_PROFILE</span><span class="mu-ar">&#9656;</span></a><a class="mu-item" href="/admin.html" id="admin-link" style="display:none"><span class="mu-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><rect x="4" y="4" width="16" height="16"/><path d="M8 12h8M12 8v8"/></svg></span><span class="mu-tx">ADMIN</span><span class="mu-ar">&#9656;</span></a></nav>
+        </div>
+    </aside>
+
+    <main class="mu-main">
+        <header class="mu-head">
+            <h1>[ SETTINGS ]</h1>
+            <span class="mu-status"><i></i>NETWORK_STATUS: ONLINE</span>
+        </header>
+
+        <div id="loading" class="loading">LOADING_CONFIG...</div>
+
+<div id="content" style="display:none; flex-direction:column; gap:16px;">
+
+        <!-- PRIVASI -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-tampilan"><span><b>001</b>TAMPILAN_</span></div>
+            <div class="row">
+                <div class="txt">
+                    <div class="name">TEMA GELAP</div>
+                    <div class="desc">Ganti seluruh Medi ke mode gelap. Yang sudah hitam tetap hitam; panel silver jadi gelap. Tersimpan di perangkat ini saja.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="darkTheme" aria-label="Tema gelap"><span class="track"></span><span class="knob"></span></label>
+            </div>
+            <div class="row">
+                <div class="txt">
+                    <div class="name">BORDER AVATAR</div>
+                    <div class="desc">Hiasan di sekeliling foto profilmu, digambar dengan kode. Bulat di gaya Modern, kotak di Y2K. Sebagian beranimasi dan terbuka lewat pencapaian (umur akun, teman, postingan, like, video).</div>
+                </div>
+                <button class="mu-btn" id="btn-frame" type="button">PILIH BORDER</button>
+            </div>
+            <div class="row">
+                <div class="txt">
+                    <div class="name">GAYA MODERN</div>
+                    <div class="desc">Tampilan lebih lembut: sudut membulat, bayangan halus, huruf bersih. Tetap hitam-putih dan bisa digabung dengan tema gelap. Matikan untuk kembali ke gaya Y2K. Tersimpan di perangkat ini saja.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="modernUI" aria-label="Gaya modern"><span class="track"></span><span class="knob"></span></label>
+            </div>
+        </section>
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-privasi"><span><b>002</b>PRIVASI_</span></div>
+
+            <div class="row">
+                <div class="txt">
+                    <div class="name">AKUN PRIVATE</div>
+                    <div class="desc">Orang yang belum berteman hanya melihat foto, bio & jumlah. Postingan, story, dan daftar temanmu terkunci. Mereka bisa menekan "Ikuti"; kalau kamu ikuti balik, kalian jadi teman.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="isPrivate" data-key="isPrivate"><span class="track"></span><span class="knob"></span></label>
+            </div>
+
+            <div class="row">
+                <div class="txt">
+                    <div class="name">TAMPILKAN STATUS ONLINE</div>
+                    <div class="desc">Kalau dimatikan, orang lain tidak bisa melihat kamu online atau terakhir dilihat kapan.</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="showOnline" data-key="settings.showOnline"><span class="track"></span><span class="knob"></span></label>
+            </div>
+
+            <div class="row">
+                <div class="txt">
+                    <div class="name">SIAPA BISA KIRIM DM</div>
+                    <div class="desc">Pesan dari orang yang tidak diizinkan akan ditolak.</div>
+                </div>
+                <select id="whoCanDm" data-key="settings.whoCanDm">
+                    <option value="everyone">Semua orang</option>
+                    <option value="friends">Teman saja</option>
+                </select>
+            </div>
+
+            <div class="row">
+                <div class="txt">
+                    <div class="name">PRIVASI STORY BAWAAN</div>
+                    <div class="desc">Dipakai saat kamu upload story baru (masih bisa diganti per story).</div>
+                </div>
+                <select id="defaultStoryPrivacy" data-key="settings.defaultStoryPrivacy">
+                    <option value="public">Publik</option>
+                    <option value="friends">Teman saja</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- HUBUNGAN -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-hubungan"><span><b>003</b>HUBUNGAN_</span><span class="mu-count" id="rel-count"></span></div>
+            <div id="rel-manage"><div class="desc" style="padding:6px 0;">Memuat…</div></div>
+        </section>
+
+        <!-- NOTIFIKASI -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-notif"><span><b>004</b>NOTIFIKASI_</span></div>
+            <div class="row" id="push-row">
+                <div class="txt">
+                    <div class="name">NOTIFIKASI PUSH</div>
+                    <div class="desc" id="push-desc">Memeriksa dukungan perangkat…</div>
+                </div>
+                <label class="switch" id="push-switch" hidden><input type="checkbox" id="push-toggle" aria-label="Notifikasi push di perangkat ini"><span class="track"></span><span class="knob"></span></label>
+            </div>
+            <div class="btn-row" style="margin-top:4px;" id="push-actions" hidden>
+                <button class="mu-btn alt" id="btn-push-test" type="button" hidden>KIRIM TES</button>
+                <button class="mu-btn alt" id="btn-install" type="button" hidden>PASANG MEDI DI LAYAR UTAMA</button>
+            </div>
+            <div id="notif-rows"></div>
+            <div class="hint" style="margin-top:8px;">Permintaan pertemanan tetap tersimpan di daftar notifikasi walau pop-up dimatikan.</div>
+        </section>
+
+        <!-- BLOKIR & MUTE -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-blokir"><span><b>005</b>BLOKIR_</span><span class="mu-count" id="blocked-count"></span></div>
+            <div id="blocked-list"><div class="empty">Loading...</div></div>
+        </section>
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-mute"><span><b>006</b>MUTE_</span><span class="mu-count" id="muted-count"></span></div>
+            <div id="muted-list"><div class="empty">Loading...</div></div>
+        </section>
+
+        <!-- AKUN -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-akun"><span><b>007</b>AKUN_</span></div>
+
+            <div class="row" style="display:block;">
+                <div class="name">USERNAME</div>
+                <div class="desc" id="username-desc"></div>
+                <div class="form-grid">
+                    <input type="text" id="new-username" maxlength="20" placeholder="username baru" autocomplete="off" autocapitalize="none" spellcheck="false">
+                    <div class="btn-row" style="margin-top:0;"><button class="mu-btn" id="btn-username">GANTI USERNAME</button></div>
+                    <div class="hint">Perlu password. Semua postingan, komentar, chat, dan pertemananmu ikut pindah ke nama baru. Bisa diganti sekali tiap 14 hari.</div>
+                </div>
+            </div>
+
+            <div class="row" style="display:block;">
+                <div class="name">GANTI PASSWORD</div>
+                <div class="form-grid">
+                    <input type="password" id="pw-old" placeholder="Password lama" autocomplete="current-password">
+                    <input type="password" id="pw-new" placeholder="Password baru (min. 8 karakter)" autocomplete="new-password">
+                    <input type="password" id="pw-confirm" placeholder="Ulangi password baru" autocomplete="new-password">
+                    <div class="btn-row" style="margin-top:0;"><button class="mu-btn" id="btn-password">SIMPAN PASSWORD</button></div>
+                    <div class="hint">Perangkat lain otomatis keluar setelah password diganti.</div>
+                </div>
+            </div>
+
+            <div class="row" style="display:block;">
+                <div class="name">KODE PEMULIHAN</div>
+                <div class="desc" id="recovery-desc">Memuat...</div>
+                <div class="btn-row"><button class="mu-btn alt" id="btn-recovery">BUAT KODE BARU</button></div>
+            </div>
+        </section>
+
+        <!-- PERANGKAT -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-perangkat"><span><b>008</b>PERANGKAT AKTIF_</span><span class="mu-count" id="sessions-count"></span></div>
+            <div id="sessions-list"></div>
+        </section>
+
+        <!-- SESI -->
+        <section class="mu-panel danger">
+            <div class="mu-tag" id="sec-bahaya"><span><b>009</b>SESI & BAHAYA_</span></div>
+            <div class="btn-row">
+                <button class="mu-btn alt" id="btn-logout">LOG OUT</button>
+                <button class="mu-btn alt" id="btn-logout-all">LOG OUT DI SEMUA PERANGKAT</button>
+                <button class="mu-btn danger" id="btn-delete">HAPUS AKUN</button>
+            </div>
+        </section>
+
+        <!-- BANTUAN -->
+        <section class="mu-panel">
+            <div class="mu-tag" id="sec-bantuan"><span><b>010</b>BANTUAN & INFO_</span></div>
+            <div class="row" style="display:block;"><div class="name">MASUKAN & INFORMASI</div><div class="desc">Ada saran atau menemukan bug? Kirim langsung ke admin Medi.</div></div>
+            <div class="row" style="display:block;"><div class="name">PERINGATAN LINK KELUAR</div><div class="desc" id="ext-desc">Sebelum membuka link ke situs lain, Medi menampilkan peringatan.</div></div>
+            <div class="btn-row"><button class="mu-btn alt" id="btn-ext" type="button">AKTIFKAN LAGI PERINGATAN</button></div>
+            <div class="btn-row">
+                <button class="mu-btn" id="btn-feedback" type="button">KIRIM MASUKAN</button>
+                <a class="mu-btn alt" href="/terms.html" target="_blank" rel="noopener">SYARAT</a>
+                <a class="mu-btn alt" href="/privacy.html" target="_blank" rel="noopener">PRIVASI</a>
+                <a class="mu-btn alt" href="/contact.html" target="_blank" rel="noopener">KONTAK</a>
+            </div>
+        </section>
+    </div>
+    </main>
+</div>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+    'use strict';
+    var NOTIFS = [
+        ['likes', 'LIKE', 'Seseorang menyukai postinganmu.'],
+        ['comments', 'KOMENTAR & BALASAN', 'Komentar atau balasan di postinganmu.'],
+        ['reactions', 'REAKSI', 'Reaksi baru di postingan atau pesanmu.'],
+        ['friends', 'PERTEMANAN', 'Permintaan dan konfirmasi pertemanan.'],
+        ['dm', 'PESAN BARU (DM)', 'Pop-up saat ada DM masuk.']
+    ];
+
+    var $ = function (id) { return document.getElementById(id); };
+    var statusTimer;
+    function say(msg, isErr) {
+        var el = $('status');
+        el.textContent = msg;
+        el.className = 'show' + (isErr ? ' err' : '');
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(function () { el.className = ''; }, 2600);
+    }
+
+    function api(method, url, body) {
+        var init = { method: method, headers: {} };
+        if (body !== undefined) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
+        return fetch(url, init).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+        });
+    }
+
+    var me = '';
+
+    // --------- push & pasang aplikasi (per perangkat) ---------
+    (function () {
+        var P = window.MediPush, tg = $('push-toggle'), sw = $('push-switch'), ds = $('push-desc'), acts = $('push-actions'), bt = $('btn-push-test'), bi = $('btn-install');
+        if (!P) { ds.textContent = 'Fitur push tidak tersedia di halaman ini.'; return; }
+        var TXT = {
+            unsupported: 'Browser ini belum mendukung notifikasi push. Coba Chrome, Edge, Firefox, atau Safari terbaru.',
+            'ios-install': 'Di iPhone/iPad: ketuk Bagikan lalu "Tambah ke Layar Utama", buka Medi dari ikon itu, baru nyalakan push di sini.',
+            denied: 'Notifikasi diblokir untuk Medi di pengaturan browser. Izinkan dulu di pengaturan situs, lalu muat ulang halaman ini.',
+            off: 'Dapat pemberitahuan (like, komentar, pesan, permintaan teman) walau Medi sedang ditutup. Hanya berlaku di perangkat ini.',
+            on: 'Aktif di perangkat ini. Jenis notifikasi yang boleh muncul diatur di daftar di bawah. Isi pesan DM tidak ditampilkan di layar kunci.'
+        };
+        function refresh() {
+            P.state().then(function (st) {
+                ds.textContent = TXT[st] || '';
+                var can = st === 'on' || st === 'off';
+                sw.hidden = !can; tg.checked = st === 'on';
+                bt.hidden = st !== 'on';
+                bi.hidden = !P.canInstall();
+                acts.hidden = bt.hidden && bi.hidden;
+            });
+        }
+        tg.onchange = function () {
+            tg.disabled = true;
+            (tg.checked ? P.enable() : P.disable()).then(function () { say(tg.checked ? 'PUSH AKTIF ✓' : 'PUSH DIMATIKAN ✓'); }).catch(function (e) { say((e && e.message) || 'Gagal.', true); }).then(function () { tg.disabled = false; refresh(); });
+        };
+        bt.onclick = function () {
+            bt.disabled = true;
+            P.test().then(function (x) { say(x.ok ? 'TES DIKIRIM ✓ (cek notifikasi perangkatmu)' : ((x.data && x.data.error) || 'Gagal mengirim tes.'), !x.ok); }).catch(function () { say('Koneksi bermasalah.', true); }).then(function () { bt.disabled = false; });
+        };
+        bi.onclick = function () { P.install().then(function () { refresh(); }); };
+        window.addEventListener('medi:installable', refresh);
+        window.addEventListener('medi:installed', refresh);
+        refresh();
+    })();
+
+    // --------- toggle notifikasi (dibuat dari daftar) ---------
+    var notifBox = $('notif-rows');
+    NOTIFS.forEach(function (n) {
+        var row = document.createElement('div'); row.className = 'row';
+        var txt = document.createElement('div'); txt.className = 'txt';
+        var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = n[1];
+        var ds = document.createElement('div'); ds.className = 'desc'; ds.textContent = n[2];
+        txt.appendChild(nm); txt.appendChild(ds);
+        var lab = document.createElement('label'); lab.className = 'switch';
+        var inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'notif-' + n[0]; inp.setAttribute('data-key', 'settings.notifications.' + n[0]);
+        var tr = document.createElement('span'); tr.className = 'track';
+        var kn = document.createElement('span'); kn.className = 'knob';
+        lab.appendChild(inp); lab.appendChild(tr); lab.appendChild(kn);
+        row.appendChild(txt); row.appendChild(lab);
+        notifBox.appendChild(row);
+    });
+
+    // --------- isi form dari data server ---------
+    function fill(data) {
+        var s = data.settings;
+        $('isPrivate').checked = !!data.isPrivate;
+        $('showOnline').checked = !!s.showOnline;
+        $('whoCanDm').value = s.whoCanDm;
+        $('defaultStoryPrivacy').value = s.defaultStoryPrivacy;
+        NOTIFS.forEach(function (n) { $('notif-' + n[0]).checked = !!s.notifications[n[0]]; });
+    }
+
+    // dari "settings.notifications.likes" + nilai -> {settings:{notifications:{likes:v}}}
+    function buildBody(key, value) {
+        var parts = key.split('.');
+        var root = {}, cur = root;
+        for (var i = 0; i < parts.length - 1; i++) { cur[parts[i]] = {}; cur = cur[parts[i]]; }
+        cur[parts[parts.length - 1]] = value;
+        return root;
+    }
+
+    function bindControl(el) {
+        el.addEventListener('change', function () {
+            var key = el.getAttribute('data-key');
+            var value = el.type === 'checkbox' ? el.checked : el.value;
+            var previous = el.type === 'checkbox' ? !el.checked : el.getAttribute('data-prev');
+            el.disabled = true;
+            api('PUT', '/api/settings', buildBody(key, value)).then(function (r) {
+                el.disabled = false;
+                if (!r.ok) {
+                    if (el.type === 'checkbox') el.checked = previous; else el.value = previous;
+                    say(r.data.error || 'Gagal menyimpan.', true);
+                    return;
+                }
+                if (el.type !== 'checkbox') el.setAttribute('data-prev', value);
+                fill(r.data);
+                say('TERSIMPAN ✓');
+            }).catch(function () {
+                el.disabled = false;
+                if (el.type === 'checkbox') el.checked = previous; else el.value = previous;
+                say('Koneksi bermasalah.', true);
+            });
+        });
+    }
+
+    // --------- tema gelap (disimpan di perangkat) ---------
+    (function () {
+        var cb = $('darkTheme'); if (!cb || !window.MediTheme) return;
+        cb.checked = MediTheme.get() === 'dark';
+        cb.addEventListener('change', function () { MediTheme.set(cb.checked ? 'dark' : 'light'); });
+        window.addEventListener('medi:theme', function (e) { cb.checked = e.detail === 'dark'; });
+        window.addEventListener('storage', function () { cb.checked = MediTheme.get() === 'dark'; });
+    })();
+
+    // --------- hubungan ---------
+    if (window.MediRelations) MediRelations.renderManage($('rel-manage'), $('rel-count'));
+
+    // --------- border avatar ---------
+    $('btn-frame').addEventListener('click', function () { if (window.MediFrames) MediFrames.openPicker(); });
+
+    // --------- gaya modern / y2k (disimpan di perangkat) ---------
+    (function () {
+        var cb = $('modernUI'); if (!cb || !window.MediUI) return;
+        cb.checked = MediUI.get() === 'modern';
+        cb.addEventListener('change', function () { MediUI.set(cb.checked ? 'modern' : 'y2k'); });
+        window.addEventListener('medi:ui', function (e) { cb.checked = e.detail === 'modern'; });
+        window.addEventListener('storage', function () { cb.checked = MediUI.get() === 'modern'; });
+    })();
+
+    // --------- daftar blokir / mute ---------
+    function renderPeople(boxId, countId, people, actionLabel, onAction) {
+        var box = $(boxId); box.textContent = '';
+        $(countId).textContent = people.length ? String(people.length) : '';
+        if (!people.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Kosong.'; box.appendChild(e); return; }
+        people.forEach(function (p) {
+            var row = document.createElement('div'); row.className = 'person';
+            var pic = document.createElement('div'); pic.className = 'pic';
+            if (p.profilePic && /^(https?:\/\/|\/assets\/avatars\/)/.test(p.profilePic)) pic.style.backgroundImage = 'url("' + encodeURI(p.profilePic).replace(/"/g, '%22') + '")';
+            var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = '@' + p.username;
+            var b = document.createElement('button'); b.className = 'mu-btn alt'; b.textContent = actionLabel;
+            b.onclick = function () { b.disabled = true; onAction(p.username); };
+            row.appendChild(pic); row.appendChild(nm); row.appendChild(b);
+            box.appendChild(row);
+        });
+    }
+    function loadBlocked() {
+        return api('GET', '/api/blocked').then(function (r) {
+            renderPeople('blocked-list', 'blocked-count', Array.isArray(r.data) ? r.data : [], 'BUKA BLOKIR', function (u) {
+                api('POST', '/api/users/unblock', { targetUsername: u }).then(function (x) {
+                    say(x.ok ? '@' + u + ' dibuka blokirnya' : 'Gagal.', !x.ok); loadBlocked();
+                });
+            });
+        });
+    }
+    function loadMuted() {
+        return api('GET', '/api/users/' + encodeURIComponent(me) + '/muted').then(function (r) {
+            var names = Array.isArray(r.data) ? r.data : [];
+            renderPeople('muted-list', 'muted-count', names.map(function (n) { return { username: n, profilePic: '' }; }), 'UNMUTE', function (u) {
+                api('POST', '/api/users/unmute', { targetUsername: u }).then(function (x) {
+                    say(x.ok ? '@' + u + ' di-unmute' : 'Gagal.', !x.ok); loadMuted();
+                });
+            });
+        });
+    }
+
+    function loadRecoveryInfo() {
+        return api('GET', '/api/account/recovery-codes').then(function (r) {
+            $('recovery-desc').textContent = r.ok && r.data.total
+                ? 'Kamu punya ' + r.data.remaining + ' dari ' + r.data.total + ' kode yang belum terpakai. Kode dipakai untuk reset password kalau lupa.'
+                : 'Belum ada kode pemulihan. Buat sekarang supaya bisa reset password kalau lupa.';
+        });
+    }
+
+    function usernameInfo(data) {
+        var d = $('username-desc');
+        if (data.usernameChangeAvailableAt) {
+            d.textContent = '@' + me + ' — bisa diganti lagi setelah ' + new Date(data.usernameChangeAvailableAt).toLocaleDateString('id-ID') + '.';
+            $('btn-username').disabled = true; $('new-username').disabled = true;
+        } else {
+            d.textContent = 'Sekarang: @' + me;
+        }
+    }
+
+    // --------- aksi akun ---------
+    $('btn-username').onclick = function () {
+        var nu = $('new-username').value.trim();
+        if (!nu) return say('Isi username baru dulu.', true);
+        if (!confirm('Ganti username dari @' + me + ' ke @' + nu + '?')) return;
+        mediAskPassword('Masukkan password untuk konfirmasi ganti username:').then(function (pw) {
+            if (!pw) return;
+            var b = $('btn-username'); b.disabled = true;
+            api('POST', '/api/account/username', { newUsername: nu, password: pw }).then(function (r) {
+                if (!r.ok) { b.disabled = false; return say(r.data.error || 'Gagal ganti username.', true); }
+                try { localStorage.setItem('loggedInUser', r.data.username); } catch (_) {}
+                say('USERNAME DIGANTI ✓');
+                setTimeout(function () { location.reload(); }, 900);
+            }).catch(function () { b.disabled = false; say('Koneksi bermasalah.', true); });
+        });
+    };
+
+    $('btn-password').onclick = function () {
+        var o = $('pw-old').value, n = $('pw-new').value, c = $('pw-confirm').value;
+        if (!o || !n || !c) return say('Isi semua kolom password.', true);
+        if (n !== c) return say('Password baru tidak cocok.', true);
+        if (n.length < 8) return say('Password baru minimal 8 karakter.', true);
+        var b = $('btn-password'); b.disabled = true;
+        api('POST', '/api/change-password', { oldPassword: o, newPassword: n }).then(function (r) {
+            b.disabled = false;
+            if (!r.ok) return say(r.data.error || 'Gagal ganti password.', true);
+            $('pw-old').value = $('pw-new').value = $('pw-confirm').value = '';
+            say('PASSWORD DIGANTI ✓');
+        }).catch(function () { b.disabled = false; say('Koneksi bermasalah.', true); });
+    };
+
+    $('btn-recovery').onclick = function () {
+        Promise.resolve(window.mediGenerateRecoveryCodes()).then(loadRecoveryInfo);
+    };
+    // --------- perangkat aktif ---------
+    function fmtAgo(d) {
+        var s = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 1000));
+        if (s < 90) return 'baru saja';
+        if (s < 5400) return Math.round(s / 60) + ' menit lalu';
+        if (s < 129600) return Math.round(s / 3600) + ' jam lalu';
+        return Math.round(s / 86400) + ' hari lalu';
+    }
+    function loadSessions() {
+        api('GET', '/api/sessions').then(function (r) {
+            var box = $('sessions-list'); box.textContent = '';
+            if (!r.ok) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Gagal memuat.'; box.appendChild(e); return; }
+            $('sessions-count').textContent = String(r.data.length);
+            r.data.forEach(function (s) {
+                var row = document.createElement('div'); row.className = 'row';
+                var txt = document.createElement('div'); txt.className = 'txt';
+                var nm = document.createElement('div'); nm.className = 'name'; nm.textContent = s.label + (s.current ? '  [PERANGKAT INI]' : '');
+                var ds = document.createElement('div'); ds.className = 'desc';
+                ds.textContent = 'Aktif ' + fmtAgo(s.lastUsedAt) + (s.ip ? ' · IP ' + s.ip : '');
+                txt.appendChild(nm); txt.appendChild(ds); row.appendChild(txt);
+                if (!s.current) {
+                    var b = document.createElement('button'); b.className = 'mu-btn alt'; b.textContent = 'KELUARKAN';
+                    b.onclick = function () {
+                        b.disabled = true;
+                        api('DELETE', '/api/sessions/' + encodeURIComponent(s.id)).then(function (x) {
+                            if (!x.ok) { b.disabled = false; return say(x.data.error || 'Gagal.', true); }
+                            say('PERANGKAT DIKELUARKAN ✓'); loadSessions();
+                        }).catch(function () { b.disabled = false; say('Koneksi bermasalah.', true); });
+                    };
+                    row.appendChild(b);
+                }
+                box.appendChild(row);
+            });
+        }).catch(function () {});
+    }
+
+    $('btn-logout').onclick = function () { window.mediLogoutConfirm(); };
+    $('btn-logout-all').onclick = function () {
+        mediConfirm({ title: 'LOG OUT SEMUA PERANGKAT', text: 'Yakin? Kamu akan log out dari SEMUA perangkat, termasuk yang ini, dan harus login lagi di masing-masing perangkat.', ok: 'LOG OUT SEMUA', danger: true }).then(function (yes) {
+            if (!yes) return;
+            Promise.resolve(window.mediPushDetach ? window.mediPushDetach() : null).catch(function () {}).then(function () { return api('POST', '/api/logout-all'); }).then(function () {
+                try { localStorage.removeItem('loggedInUser'); } catch (_) {}
+                location.href = '/index.html';
+            });
+        });
+    };
+    $('btn-delete').onclick = function () {
+        mediConfirm({ title: 'HAPUS AKUN', text: 'Yakin mau hapus akun? Semua postinganmu akan hilang permanen dan tidak bisa dikembalikan!', ok: 'LANJUT HAPUS', danger: true }).then(function (yes) {
+            if (!yes) return;
+            return mediAskPassword('Masukkan password untuk konfirmasi hapus akun:');
+        }).then(function (pw) {
+            if (!pw) return;
+            api('DELETE', '/api/account', { password: pw }).then(function (r) {
+                if (!r.ok) return say(r.data.error || 'Gagal menghapus akun.', true);
+                try { localStorage.clear(); } catch (_) {}
+                alert('Akun berhasil dihapus.');
+                location.href = '/index.html';
+            });
+        });
+    };
+
+    // --------- mulai ---------
+    api('GET', '/api/settings').then(function (r) {
+        if (!r.ok) { $('loading').textContent = 'GAGAL_MEMUAT — ' + (r.data.error || 'coba muat ulang'); return; }
+        me = r.data.username;
+        try { localStorage.setItem('loggedInUser', me); } catch (_) {}
+        $('profile-link').href = '/profile.html?user=' + encodeURIComponent(me);
+        $('me-name').textContent = '@' + me;
+        fill(r.data);
+        usernameInfo(r.data);
+        document.querySelectorAll('[data-key]').forEach(function (el) {
+            if (el.tagName === 'SELECT') el.setAttribute('data-prev', el.value);
+            bindControl(el);
+        });
+        $('loading').style.display = 'none';
+        $('content').style.display = 'flex';
+        if (r.data.isAdmin) $('admin-link').style.display = '';
+        loadBlocked(); loadMuted(); loadRecoveryInfo(); loadSessions();
+    }).catch(function () { $('loading').textContent = 'KONEKSI_BERMASALAH — muat ulang halaman'; });
+
+    // --------- menu bagian: sorot bagian yang sedang dilihat ---------
+    (function () {
+        var extBtn = document.getElementById('btn-ext'), extDesc = document.getElementById('ext-desc');
+        function extSync() {
+            var off = window.MediLinks && MediLinks.isSkipped();
+            if (extDesc) extDesc.textContent = off ? 'Peringatan sedang dimatikan di browser ini: link langsung terbuka.' : 'Peringatan aktif: sebelum membuka link ke situs lain, Medi bertanya dulu.';
+            if (extBtn) { extBtn.disabled = !off; extBtn.style.opacity = off ? '' : '.5'; }
+        }
+        if (extBtn) extBtn.onclick = function () { if (window.MediLinks) MediLinks.resetSkip(); extSync(); alert('Peringatan link keluar diaktifkan lagi.'); };
+        extSync();
+        var fbBtn = document.getElementById('btn-feedback'); if (fbBtn) fbBtn.onclick = function () { window.mediFeedback(); };
+        var links = [].slice.call(document.querySelectorAll('#sec-nav [data-sec]'));
+        function mark(id) { links.forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-sec') === id); }); }
+        links.forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                var t = document.getElementById(a.getAttribute('data-sec'));
+                if (!t) return;
+                e.preventDefault();
+                var panel = t.closest('.mu-panel') || t;
+                panel.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+                mark(a.getAttribute('data-sec'));
+            });
+        });
+        window.addEventListener('scroll', function () {
+            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 6 && links.length) mark(links[links.length - 1].getAttribute('data-sec'));
+        }, { passive: true });
+        if (!('IntersectionObserver' in window)) return;
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) { if (en.isIntersecting) mark(en.target.id); });
+        }, { rootMargin: '-20% 0px -65% 0px' });
+        links.forEach(function (a) { var t = document.getElementById(a.getAttribute('data-sec')); if (t) io.observe(t); });
+    })();
+})();
+</script>
+</body>
+</html>

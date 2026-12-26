@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kontak | MEDI</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/legal.css">
+</head>
+<body>
+<div class="lg-wrap">
+    <div class="lg-top">
+        <a class="lg-logo" href="/index.html">MEDI</a>
+        <nav class="lg-nav" aria-label="Halaman informasi">
+            <a href="/terms.html">SYARAT</a>
+            <a href="/privacy.html">PRIVASI</a>
+            <a href="/contact.html" aria-current="page">KONTAK</a>
+        </nav>
+    </div>
+    <main class="lg-panel">
+        <h1>[ KONTAK &amp; BANTUAN ]</h1>
+        <div class="lg-meta">Terakhir diperbarui: 13 Desember 2026</div>
+
+        <h2>MELAPOR PENYALAHGUNAAN</h2>
+        <p>Cara tercepat: laporkan langsung di dalam Medi. Buka profil orang tersebut lalu pilih <b>LAPOR_AKUN</b>, atau tekan ikon bendera pada pesan, komentar, atau GIF. Admin akan meninjaunya.</p>
+
+        <h2>HUBUNGI PENGELOLA</h2>
+        <div class="lg-box" id="contact-box">Memuat kontak…</div>
+        <p>Gunakan kontak ini untuk: banding atas sanksi, permintaan salinan atau penghapusan data, laporan celah keamanan, atau penyalahgunaan yang tidak bisa dilaporkan lewat aplikasi (misalnya kamu tidak bisa login).</p>
+
+        <h2>BANDING SANKSI</h2>
+        <p>Kalau akunmu ditangguhkan atau diblokir, kirim pesan yang memuat: <b>username</b>, <b>penjelasanmu</b>, dan jika ada, bukti pendukung. Banding yang jelas dan sopan akan ditinjau; keputusan admin bisa dipertahankan atau dibatalkan.</p>
+
+        <h2>LAPORAN KEAMANAN</h2>
+        <p>Menemukan celah keamanan? Mohon jangan dipublikasikan dulu. Kirim detailnya lewat kontak di atas supaya bisa diperbaiki lebih dulu.</p>
+
+        <script>
+        (function () {
+            var box = document.getElementById('contact-box');
+            function fallback() {
+                box.textContent = 'Email kontak belum diatur. Sementara, kirim masukan dari dalam Medi (Settings → KIRIM MASUKAN) setelah login.';
+            }
+            fetch('/api/public-config').then(function (r) { return r.json(); }).then(function (c) {
+                var m = c && c.contactEmail;
+                if (!m || !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(m)) return fallback();
+                box.textContent = 'Email: ';
+                var a = document.createElement('a'); a.href = 'mailto:' + m; a.textContent = m; box.appendChild(a);
+            }).catch(fallback);
+        })();
+        </script>
+
+    </main>
+    <div class="lg-foot"><a href="/index.html">&larr; Kembali ke Medi</a></div>
+</div>
+</body>
+</html>

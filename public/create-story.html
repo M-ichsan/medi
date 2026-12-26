@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>MEDI - Story Baru</title>
+<script src="/medi-core.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root { --acc:var(--ms-accent-neon,#ffffff); --acc2:#bdbdbd; --line:var(--ms-white,#ffffff); --bg:var(--ms-g-050505,#050505); --panel:var(--ms-g-0d0d0d,#0d0d0d); --ok:var(--ms-white,#ffffff); --bad:var(--ms-g-4a4a4a,#4a4a4a); }
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--ms-on-dark,#ffffff); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+body {
+    background-image: radial-gradient(circle, rgba(255,255,255,.22) 1px, transparent 1.5px);
+    background-size:24px 24px;
+}
+[hidden] { display:none !important; }
+button { font:inherit; color:inherit; cursor:pointer; }
+.orb { font-family:var(--ms-font-display,'Orbitron',sans-serif); letter-spacing:2px; }
+
+.btn {
+    min-height:46px; padding:0 18px; border:2px solid var(--ms-white,#ffffff); background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111);
+    font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.68rem; letter-spacing:2px; font-weight:700;
+    clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.btn.ghost { background:transparent; color:var(--ms-on-dark,#ffffff); }
+.btn.acc { background:var(--acc); border-color:var(--acc); }
+.btn.bad { background:var(--bad); border-color:var(--ms-white,#ffffff); color:var(--ms-on-dark,#ffffff); }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn:active { transform:translate(1px,1px); }
+
+/* ---------- layar awal ---------- */
+#start { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:24px; text-align:center; }
+#start h1 { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:1.1rem; letter-spacing:5px; }
+#start p { color:var(--ms-c-99aaaa,#99aaaa); max-width:340px; line-height:1.4; }
+#start .choices { display:flex; flex-direction:column; gap:10px; width:min(340px,100%); margin-top:8px; }
+#start .back { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:10px; }
+#start.drag { outline:3px dashed var(--acc); outline-offset:-12px; }
+
+/* ---------- editor ---------- */
+#editor { position:fixed; inset:0; display:flex; flex-direction:column; }
+.top { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:calc(8px + env(safe-area-inset-top)) 10px 8px; }
+.top .title { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.7rem; letter-spacing:3px; }
+.iconbtn { min-width:46px; min-height:46px; background:none; border:0; font-size:1.4rem; }
+.stage-area { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; padding:4px 8px; }
+#cv { touch-action:none; background:var(--ms-black,#000000); box-shadow:0 0 0 2px var(--ms-white,#ffffff), 6px 6px 0 rgba(255,255,255,.28); display:block; }
+.panel { flex:0 0 auto; background:var(--panel); border-top:2px solid var(--ms-white,#ffffff); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+.panel-in { max-width:560px; margin:0 auto; }
+.tabs { display:flex; gap:6px; }
+.tab { flex:1; min-height:42px; background:var(--ms-gbg-161616,#161616); border:1.5px solid var(--ms-gb-444444,#444444); color:var(--ms-gt-cccccc,#cccccc); font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.55rem; letter-spacing:1.5px; padding:0 4px; }
+.tab.on { background:var(--ms-surface,#ffffff); color:var(--ms-ink,#111111); border-color:var(--ms-white,#ffffff); }
+.pbody { margin-top:10px; height:150px; overflow-y:auto; overflow-x:hidden; }   /* tinggi tetap: bingkai tidak melompat saat ganti tab */
+.row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.row + .row { margin-top:10px; }
+.hint { color:#8a9; font-size:.85rem; line-height:1.35; }
+
+.thumbs { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+.thumbs::-webkit-scrollbar { display:none; }
+.thumb { flex:0 0 auto; width:58px; background:none; border:2px solid transparent; padding:2px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.thumb canvas { width:50px; height:89px; display:block; background:var(--ms-gbg-222222,#222222); }
+.thumb span { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.45rem; letter-spacing:1px; color:var(--ms-gt-bbbbbb,#bbbbbb); }
+.thumb.on { border-color:var(--acc); }
+.thumb.on span { color:var(--acc); }
+
+.chip { min-height:40px; padding:0 12px; background:var(--ms-gbg-161616,#161616); border:1.5px solid var(--ms-gb-555555,#555555); color:var(--ms-gt-dddddd,#dddddd); font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.5rem; letter-spacing:1px; }
+.chip.on { background:var(--acc); border-color:var(--acc); color:var(--ms-ink,#111111); }
+.dot { width:32px; height:32px; border-radius:50%; border:2px solid var(--ms-gb-666666,#666666); padding:0; }
+.dot.on { border-color:var(--ms-white,#ffffff); box-shadow:0 0 0 2px var(--acc); }
+.swatch { width:46px; height:46px; border:2px solid var(--ms-gb-666666,#666666); padding:0; flex:0 0 auto; }
+.swatch.on { border-color:var(--ms-white,#ffffff); box-shadow:0 0 0 2px var(--acc); }
+input[type=range] { flex:1; min-width:120px; height:30px; accent-color:var(--acc); }
+.lbl { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.5rem; letter-spacing:1.5px; color:var(--ms-c-99aaaa,#99aaaa); min-width:44px; }
+
+/* ---------- modal teks & share ---------- */
+.overlay { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.92); display:flex; flex-direction:column; padding:calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); }
+.overlay .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.overlay textarea {
+    flex:1; min-height:90px; margin:12px 0; background:transparent; border:2px dashed var(--ms-gb-555555,#555555); color:var(--ms-on-dark,#ffffff); resize:none; padding:14px; outline:none;
+    font-size:22px; line-height:1.3; text-align:center; font-family:inherit;
+}
+.overlay textarea:focus { border-color:var(--acc); }
+.overlay .opts { max-width:560px; width:100%; margin:0 auto; }
+
+.sheet { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.7); display:flex; align-items:flex-end; justify-content:center; }
+.sheet-in { width:min(560px,100%); background:var(--ms-dark,#111111); border:2px solid var(--ms-white,#ffffff); border-bottom:0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); max-height:90dvh; overflow-y:auto; }
+.sheet h2 { font-family:var(--ms-font-display,'Orbitron',sans-serif); font-size:.75rem; letter-spacing:3px; margin-bottom:14px; }
+.opt { display:flex; gap:12px; align-items:center; width:100%; text-align:left; padding:12px; margin-bottom:8px; background:var(--ms-gbg-181818,#181818); border:2px solid var(--ms-gb-444444,#444444); min-height:56px; }
+.opt.on { border-color:var(--acc); background:var(--ms-gbg-222222,#222222); }
+.opt b { display:block; font-size:.95rem; }
+.opt small { color:var(--ms-gt-9a9a9a,#9a9a9a); }
+.opt .ic { font-size:1.4rem; width:30px; display:flex; justify-content:center; align-items:center; }
+.progress { height:8px; background:var(--ms-gbg-333333,#333333); margin-top:12px; overflow:hidden; }
+.progress i { display:block; height:100%; width:0; background:var(--acc); transition:width .15s; }
+
+#toast { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(10px); background:var(--ms-dark,#111111); border:2px solid var(--ms-white,#ffffff); padding:10px 16px; font-size:.9rem; opacity:0; pointer-events:none; transition:.2s; z-index:100; max-width:90vw; text-align:center; }
+#toast.show { opacity:1; transform:translateX(-50%); }
+#toast.bad { border-color:var(--bad); }
+
+@media (min-width:900px) { .top .title { font-size:.8rem; } }
+</style>
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+</head>
+<body>
+
+<!-- LAYAR AWAL: pilih sumber -->
+<div id="start">
+    <button class="btn ghost back" id="start-back" type="button">← KEMBALI</button>
+    <h1>[ STORY BARU ]</h1>
+    <p>Tampil 24 jam di baris story. Bingkainya selalu 9:16, jadi yang kamu lihat di editor sama persis dengan yang dilihat orang lain.</p>
+    <div class="choices">
+        <button class="btn acc" id="pick-gallery" type="button">FOTO DARI GALERI</button>
+        <button class="btn" id="pick-camera" type="button">AMBIL FOTO (KAMERA)</button>
+        <button class="btn ghost" id="pick-text" type="button">Aa TEKS SAJA</button>
+    </div>
+    <p class="hint" id="drop-hint">Di komputer: seret foto ke sini atau tempel (Ctrl+V).</p>
+    <input type="file" id="file-gallery" accept="image/*" hidden>
+    <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+</div>
+
+<!-- EDITOR -->
+<div id="editor" hidden>
+    <div class="top">
+        <button class="iconbtn" id="btn-close" type="button" aria-label="Tutup">✕</button>
+        <div class="title">STORY_BARU</div>
+        <button class="btn acc" id="btn-share" type="button">BAGIKAN ▶</button>
+    </div>
+    <div class="stage-area" id="stage-area"><canvas id="cv" aria-label="Pratinjau story 9:16"></canvas></div>
+    <div class="panel"><div class="panel-in">
+        <div class="tabs" id="tabs"></div>
+        <div class="pbody" id="pbody"></div>
+    </div></div>
+</div>
+
+<!-- MODAL TEKS -->
+<div class="overlay" id="text-modal" hidden>
+    <div class="bar">
+        <button class="btn ghost" id="t-cancel" type="button">BATAL</button>
+        <button class="btn acc" id="t-done" type="button">SELESAI</button>
+    </div>
+    <textarea id="t-input" maxlength="200" placeholder="Ketik sesuatu…" enterkeyhint="done"></textarea>
+    <div class="opts">
+        <div class="row" id="t-styles"></div>
+        <div class="row" id="t-colors" style="justify-content:center"></div>
+    </div>
+</div>
+
+<!-- SHEET BAGIKAN -->
+<div class="sheet" id="share-sheet" hidden>
+    <div class="sheet-in">
+        <h2>[ BAGIKAN STORY ]</h2>
+        <div id="priv-opts"></div>
+        <div class="progress" id="up-progress" hidden><i></i></div>
+        <div class="row" style="margin-top:14px">
+            <button class="btn ghost" id="share-cancel" type="button" style="flex:1">BATAL</button>
+            <button class="btn acc" id="share-go" type="button" style="flex:2">BAGIKAN SEKARANG</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="/story-core.js"></script>
+<script>
+(function () {
+    'use strict';
+    var C = window.StoryCore;
+    var $ = function (id) { return document.getElementById(id); };
+    var SANS = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif';
+    var COLORS = ['#ffffff', '#111111', '#00e5ff', '#ff3df2', '#ffe600', '#18d66b', '#ff3b5c', '#3b82ff'];
+    var TEXT_STYLES = [['plain', 'POLOS'], ['box', 'KOTAK'], ['outline', 'OUTLINE'], ['y2k', 'Y2K'], ['neon', 'NEON']];
+    var FILTERS = [['none', 'ASLI'], ['mono', 'MONO'], ['noir', 'NOIR'], ['warm', 'HANGAT'], ['cool', 'DINGIN'], ['fade', 'PUDAR'],
+        ['vivid', 'VIVID'], ['dream', 'DREAM'], ['chrome', 'CHROME'], ['scan', 'SCAN'], ['vig', 'VIGNET'], ['grain', 'GRAIN']];
+    var BGS = [['#0b0b0b', '#3a3a3a'], ['#00e5ff', '#ff3df2'], ['#ffe600', '#ff8a00'], ['#18d66b', '#0a5c8a'],
+        ['#ff3b5c', '#7a1fa2'], ['#f5f3ef', '#bdb7aa'], ['#111111', '#111111'], ['#3b82ff', '#1b1464']];
+    var PRIVACY = [
+        ['public', 'globe', 'Publik', 'Semua orang yang bisa melihat profilmu'],
+        ['friends', 'users', 'Teman', 'Hanya teman-temanmu'],
+        ['only_me', 'lock', 'Hanya aku', 'Tersimpan 24 jam, hanya kamu yang melihat']
+    ];
+    var MAX_TEXTS = 8;
+
+    var st = { mode: null, photo: null, blur: null, fit: 'cover', zoom: 1, ox: 0, oy: 0, filter: 'none', bg: 0, texts: [], sel: null, privacy: 'public', tab: 'filter', posted: false };
+    var cv = $('cv'), ctx = cv.getContext('2d');
+    var bounds = {};          // id -> {x,y,w,h} dalam pecahan bingkai (untuk hit-test)
+    var nextId = 1;
+
+    // ---------- util ----------
+    var toastTimer;
+    function toast(msg, bad) {
+        var t = $('toast'); t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
+        clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ''; }, 2600);
+    }
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+    function btn(label, cls, fn) { var b = el('button', cls, label); b.type = 'button'; b.onclick = fn; return b; }
+    function selText() { return st.texts.find(function (t) { return t.id === st.sel; }) || null; }
+    function dirty() { return !st.posted && (st.photo || st.texts.length); }
+
+    // ---------- gambar ----------
+    function loadPhoto(file) {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { toast('File harus berupa gambar.', true); return; }
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+            URL.revokeObjectURL(url);
+            // perkecil foto HP yang raksasa (4000px+) supaya editor tetap ngebut; EXIF/rotasi sudah ditangani browser
+            var k = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
+            var c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            var b = document.createElement('canvas');            // versi mini untuk latar blur (mode UTUH)
+            b.width = 32; b.height = Math.max(2, Math.round(32 * c.height / c.width));
+            var bx = b.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(c, 0, 0, b.width, b.height);
+            st.photo = c; st.blur = b; st.mode = 'photo'; st.fit = 'cover'; st.zoom = 1; st.ox = 0; st.oy = 0;
+            if (!st.tab || st.tab === 'bg') st.tab = 'filter';
+            enterEditor();
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); toast('Foto tidak bisa dibuka. Coba JPG atau PNG.', true); };
+        img.src = url;
+    }
+
+    // ---------- filter (hanya operasi blend kanvas: hasil sama di preview & ekspor, di semua browser) ----------
+    var noiseTile = null;
+    function getNoise() {
+        if (noiseTile) return noiseTile;
+        var n = document.createElement('canvas'); n.width = n.height = 160;
+        var x = n.getContext('2d'), d = x.createImageData(160, 160);
+        for (var i = 0; i < d.data.length; i += 4) { var v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+        x.putImageData(d, 0, 0); noiseTile = n; return n;
+    }
+    function fillBlend(c, W, H, fill, mode, alpha) {
+        c.save(); c.globalCompositeOperation = mode; c.globalAlpha = alpha == null ? 1 : alpha; c.fillStyle = fill; c.fillRect(0, 0, W, H); c.restore();
+    }
+    function selfBlend(c, W, H, mode, alpha) {
+        c.save(); c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.drawImage(c.canvas, 0, 0, W, H); c.restore();
+    }
+    function vignette(c, W, H, a) {
+        var g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) / 2);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + a + ')');
+        fillBlend(c, W, H, g, 'source-over', 1);
+    }
+    function applyFilter(c, W, H, key) {
+        switch (key) {
+            case 'mono': fillBlend(c, W, H, '#808080', 'saturation', 1); break;
+            case 'noir': fillBlend(c, W, H, '#808080', 'saturation', 1); selfBlend(c, W, H, 'overlay', 0.55); vignette(c, W, H, 0.55); break;
+            case 'warm': fillBlend(c, W, H, '#ff9a3c', 'soft-light', 0.6); fillBlend(c, W, H, '#ffb347', 'overlay', 0.1); break;
+            case 'cool': fillBlend(c, W, H, '#3c8cff', 'soft-light', 0.6); break;
+            case 'fade': fillBlend(c, W, H, '#808080', 'saturation', 0.35); fillBlend(c, W, H, '#ffffff', 'source-over', 0.14); break;
+            case 'vivid': selfBlend(c, W, H, 'soft-light', 0.7); selfBlend(c, W, H, 'overlay', 0.2); break;
+            case 'dream': {
+                var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#ff3df2'); g.addColorStop(1, '#00e5ff');
+                fillBlend(c, W, H, g, 'soft-light', 0.85); fillBlend(c, W, H, '#ffffff', 'source-over', 0.05); break;
+            }
+            case 'chrome': {
+                var g2 = c.createLinearGradient(0, 0, 0, H);
+                g2.addColorStop(0, 'rgba(255,255,255,.28)'); g2.addColorStop(0.45, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(0,0,0,.22)');
+                fillBlend(c, W, H, '#9fb8c8', 'soft-light', 0.4); fillBlend(c, W, H, g2, 'source-over', 1); break;
+            }
+            case 'scan': {
+                var p = Math.max(2, W * 0.008);
+                c.save(); c.fillStyle = 'rgba(0,0,0,.2)';
+                for (var y = 0; y < H; y += p) c.fillRect(0, y, W, p * 0.4);
+                c.restore(); break;
+            }
+            case 'vig': vignette(c, W, H, 0.6); break;
+            case 'grain': {
+                c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = 0.4;
+                var s = W / 1080; c.scale(s, s); c.fillStyle = c.createPattern(getNoise(), 'repeat'); c.fillRect(0, 0, W / s, H / s); c.restore(); break;
+            }
+        }
+    }
+
+    // ---------- teks ----------
+    function fontFor(style, fs) {
+        if (style === 'y2k') return (fs * 1.15) + 'px VT323, "Courier New", monospace';
+        if (style === 'neon') return '900 ' + (fs * 0.9) + 'px Orbitron, ' + SANS;
+        return '700 ' + fs + 'px ' + SANS;
+    }
+    function layoutText(c, it, W) {
+        var fs = it.size * W, boxy = it.style === 'box' || it.style === 'y2k';
+        var padX = boxy ? fs * 0.5 : fs * 0.1, padY = boxy ? fs * 0.28 : fs * 0.05;
+        c.font = fontFor(it.style, fs);
+        var lines = C.wrapText(function (s) { return c.measureText(s).width; }, it.text, W * 0.86 - padX * 2);
+        var lh = fs * 1.22, tw = 0;
+        lines.forEach(function (l) { tw = Math.max(tw, c.measureText(l).width); });
+        return { fs: fs, lines: lines, lh: lh, w: tw + padX * 2, h: lines.length * lh + padY * 2, padX: padX, padY: padY };
+    }
+    function roundRect(c, x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+    function drawText(c, it, W, H) {
+        var L = layoutText(c, it, W), cx = it.x * W, cy = it.y * H;
+        c.save(); c.translate(cx, cy); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = fontFor(it.style, L.fs);
+        if (it.style === 'box') { c.fillStyle = it.color; roundRect(c, -L.w / 2, -L.h / 2, L.w, L.h, L.fs * 0.3); c.fill(); }
+        if (it.style === 'y2k') {
+            c.fillStyle = 'rgba(10,10,10,.88)'; c.fillRect(-L.w / 2, -L.h / 2, L.w, L.h);
+            c.lineWidth = Math.max(2, L.fs * 0.07); c.strokeStyle = it.color; c.strokeRect(-L.w / 2, -L.h / 2, L.w, L.h);
+        }
+        var y0 = -L.h / 2 + L.padY + L.lh / 2;
+        L.lines.forEach(function (line, i) {
+            var y = y0 + i * L.lh;
+            if (it.style === 'plain') {
+                c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = L.fs * 0.14; c.shadowOffsetY = L.fs * 0.04;
+                c.fillStyle = it.color; c.fillText(line, 0, y);
+            } else if (it.style === 'box') {
+                c.fillStyle = C.contrastText(it.color); c.fillText(line, 0, y);
+            } else if (it.style === 'outline') {
+                c.lineJoin = 'round'; c.lineWidth = L.fs * 0.16; c.strokeStyle = it.color === '#111111' ? '#ffffff' : '#000000';
+                c.strokeText(line, 0, y); c.fillStyle = it.color; c.fillText(line, 0, y);
+            } else if (it.style === 'y2k') {
+                c.fillStyle = it.color; c.fillText(line, 0, y);
+            } else if (it.style === 'neon') {
+                c.shadowColor = it.color; c.shadowBlur = L.fs * 0.5; c.fillStyle = '#ffffff';
+                c.fillText(line, 0, y); c.fillText(line, 0, y);
+            }
+        });
+        c.restore();
+        return { x: (cx - L.w / 2) / W, y: (cy - L.h / 2) / H, w: L.w / W, h: L.h / H };
+    }
+
+    // ---------- RENDER: satu fungsi untuk preview DAN ekspor ----------
+    function render(c, W, H, o) {
+        o = o || {};
+        c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowColor = 'transparent'; c.shadowBlur = 0;
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        if (st.mode === 'photo' && st.photo) {
+            c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+            var t = C.clampTransform(W, H, st.photo.width, st.photo.height, st);
+            if (t.fit === 'contain') {                      // latar blur dari foto itu sendiri
+                c.drawImage(st.blur, 0, 0, W, H); fillBlend(c, W, H, '#000', 'source-over', 0.35);
+            }
+            var r = C.imageRect(W, H, st.photo.width, st.photo.height, t);
+            c.drawImage(st.photo, r.x, r.y, r.w, r.h);
+            applyFilter(c, W, H, o.filter || st.filter);
+        } else {
+            var bg = BGS[st.bg] || BGS[0], g = c.createLinearGradient(0, 0, W, H);
+            g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]);
+            c.fillStyle = g; c.fillRect(0, 0, W, H);
+        }
+        var nb = {};
+        if (!o.noText) st.texts.forEach(function (it) { nb[it.id] = drawText(c, it, W, H); });
+        if (o.preview) {
+            bounds = nb;
+            var s = selText();
+            if (s && nb[s.id]) {
+                var b = nb[s.id]; c.save(); c.setLineDash([W * 0.015, W * 0.012]); c.lineWidth = Math.max(1.5, W * 0.004); c.strokeStyle = '#ffffff';
+                var pad = W * 0.012; c.strokeRect(b.x * W - pad, b.y * H - pad, b.w * W + pad * 2, b.h * H + pad * 2); c.restore();
+            }
+        }
+    }
+
+    // ---------- ukuran preview ----------
+    var pending = false;
+    function schedule() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; draw(); }); }
+    function layout() {
+        var area = $('stage-area'), aw = area.clientWidth - 16, ah = area.clientHeight - 8;
+        var w = Math.max(60, Math.min(aw, ah * 9 / 16)), h = w * 16 / 9;
+        cv.style.width = Math.round(w) + 'px'; cv.style.height = Math.round(h) + 'px';
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var cw = Math.min(C.OUT_W, Math.round(w * dpr)); cw -= cw % 9;          // kelipatan 9 agar tinggi 16/9 bulat
+        cv.width = cw; cv.height = cw * 16 / 9;
+        schedule();
+    }
+    function draw() { if (st.mode) render(ctx, cv.width, cv.height, { preview: true }); }
+
+    // ---------- tab & panel ----------
+    function tabsFor() {
+        return st.mode === 'photo'
+            ? [['filter', 'FILTER'], ['fit', 'UKURAN'], ['text', 'TEKS'], ['swap', 'GANTI']]
+            : [['bg', 'LATAR'], ['text', 'TEKS'], ['swap', 'FOTO']];
+    }
+    function buildTabs() {
+        var box = $('tabs'); box.textContent = '';
+        tabsFor().forEach(function (t) {
+            var b = btn(t[1], 'tab' + (st.tab === t[0] ? ' on' : ''), function () {
+                if (t[0] === 'swap') { $('file-gallery').click(); return; }
+                st.tab = t[0]; buildTabs(); buildPanel();
+                if (t[0] === 'text' && !selText() && !st.texts.length) openText(null);
+            });
+            box.appendChild(b);
+        });
+    }
+    function buildPanel() {
+        var p = $('pbody'); p.textContent = '';
+        if (st.tab === 'filter') panelFilter(p);
+        else if (st.tab === 'fit') panelFit(p);
+        else if (st.tab === 'bg') panelBg(p);
+        else panelText(p);
+    }
+    function panelFilter(p) {
+        var row = el('div', 'thumbs');
+        FILTERS.forEach(function (f) {
+            var b = el('button', 'thumb' + (st.filter === f[0] ? ' on' : '')); b.type = 'button';
+            var c = document.createElement('canvas'); c.width = 54; c.height = 96;
+            var cx = c.getContext('2d');
+            var keep = st.filter; render(cx, 54, 96, { filter: f[0], noText: true });
+            b.appendChild(c); b.appendChild(el('span', null, f[1]));
+            b.onclick = function () { st.filter = f[0]; buildPanel(); schedule(); };
+            row.appendChild(b); void keep;
+        });
+        p.appendChild(row);
+    }
+    function panelFit(p) {
+        var r1 = el('div', 'row');
+        [['cover', 'ISI LAYAR'], ['contain', 'UTUH']].forEach(function (o) {
+            var c = btn(o[1], 'chip' + (st.fit === o[0] ? ' on' : ''), function () { st.fit = o[0]; st.ox = st.oy = 0; st.zoom = 1; buildPanel(); schedule(); });
+            c.style.flex = '1'; r1.appendChild(c);
+        });
+        var r2 = el('div', 'row'); r2.appendChild(el('span', 'lbl', 'ZOOM'));
+        var rg = el('input'); rg.type = 'range'; rg.min = 1; rg.max = C.MAX_ZOOM; rg.step = 0.01; rg.value = st.zoom; rg.id = 'zoom-range';
+        rg.oninput = function () { st.zoom = parseFloat(rg.value); st.__clamp = 1; schedule(); };
+        r2.appendChild(rg);
+        r2.appendChild(btn('RESET', 'chip', function () { st.zoom = 1; st.ox = st.oy = 0; buildPanel(); schedule(); }));
+        p.appendChild(r1); p.appendChild(r2);
+        p.appendChild(el('div', 'hint', 'Seret untuk geser, cubit/scroll untuk zoom. "Utuh" = seluruh foto, tanpa terpotong.'));
+        p.lastChild.style.marginTop = '8px';
+    }
+    function panelBg(p) {
+        var row = el('div', 'row');
+        BGS.forEach(function (b, i) {
+            var s = btn('', 'swatch' + (st.bg === i ? ' on' : ''), function () { st.bg = i; buildPanel(); schedule(); });
+            s.style.background = 'linear-gradient(145deg,' + b[0] + ',' + b[1] + ')'; s.setAttribute('aria-label', 'Latar ' + (i + 1)); row.appendChild(s);
+        });
+        p.appendChild(row);
+    }
+    function panelText(p) {
+        var it = selText();
+        if (!it) {
+            var r = el('div', 'row');
+            var add = btn('+ TAMBAH TEKS', 'btn acc', function () { openText(null); }); add.style.flex = '1'; r.appendChild(add);
+            p.appendChild(r);
+            p.appendChild(el('div', 'hint', 'Ketuk teks di gambar untuk memilih. Seret untuk memindah, cubit untuk mengubah ukuran, ketuk lagi untuk mengedit.'));
+            p.lastChild.style.marginTop = '8px';
+            return;
+        }
+        var r1 = el('div', 'row');
+        TEXT_STYLES.forEach(function (s) { r1.appendChild(btn(s[1], 'chip' + (it.style === s[0] ? ' on' : ''), function () { it.style = s[0]; buildPanel(); schedule(); })); });
+        var r2 = el('div', 'row');
+        COLORS.forEach(function (c) { var d = btn('', 'dot' + (it.color === c ? ' on' : ''), function () { it.color = c; buildPanel(); schedule(); }); d.style.background = c; d.setAttribute('aria-label', 'Warna ' + c); r2.appendChild(d); });
+        var r3 = el('div', 'row'); r3.appendChild(el('span', 'lbl', 'UKURAN'));
+        var rg = el('input'); rg.type = 'range'; rg.min = 3; rg.max = 20; rg.step = 0.1; rg.value = it.size * 100;
+        rg.oninput = function () { it.size = C.clampTextSize(parseFloat(rg.value) / 100); schedule(); };
+        r3.appendChild(rg);
+        r3.appendChild(btn('EDIT', 'chip', function () { openText(it.id); }));
+        r3.appendChild(btn('HAPUS', 'chip', function () { removeText(it.id); }));
+        p.appendChild(r1); p.appendChild(r2); p.appendChild(r3);
+    }
+    function select(id) {
+        if (st.sel === id) return;
+        st.sel = id;
+        if (id !== null) { st.tab = 'text'; buildTabs(); }
+        buildPanel(); schedule();
+    }
+
+    // ---------- modal teks ----------
+    var editing = null, editingIsNew = false, backup = null;
+    function openText(id) {
+        var it;
+        if (id) it = st.texts.find(function (t) { return t.id === id; });
+        else {
+            if (st.texts.length >= MAX_TEXTS) { toast('Maksimal ' + MAX_TEXTS + ' teks.', true); return; }
+            it = { id: nextId++, text: '', style: 'plain', color: '#ffffff', x: 0.5, y: st.mode === 'text' && !st.texts.length ? 0.5 : 0.5, size: st.mode === 'text' ? 0.09 : 0.075 };
+            st.texts.push(it);
+        }
+        editing = it; editingIsNew = !id; backup = { text: it.text, style: it.style, color: it.color };
+        st.sel = it.id;
+        $('t-input').value = it.text;
+        buildTextOpts();
+        $('text-modal').hidden = false;
+        setTimeout(function () { $('t-input').focus(); }, 30);
+        schedule();
+    }
+    function buildTextOpts() {
+        var s = $('t-styles'); s.textContent = ''; s.style.justifyContent = 'center';
+        TEXT_STYLES.forEach(function (x) { s.appendChild(btn(x[1], 'chip' + (editing.style === x[0] ? ' on' : ''), function () { editing.style = x[0]; buildTextOpts(); schedule(); })); });
+        var c = $('t-colors'); c.textContent = '';
+        COLORS.forEach(function (col) { var d = btn('', 'dot' + (editing.color === col ? ' on' : ''), function () { editing.color = col; buildTextOpts(); schedule(); }); d.style.background = col; c.appendChild(d); });
+    }
+    function closeText(commit) {
+        $('text-modal').hidden = true;
+        var it = editing; editing = null;
+        if (!it) return;
+        if (commit) it.text = $('t-input').value.replace(/\s+$/g, '');
+        if (!commit) { if (editingIsNew) it.text = ''; else { it.text = backup.text; it.style = backup.style; it.color = backup.color; } }
+        if (!it.text.trim()) removeText(it.id, true);
+        buildTabs(); buildPanel(); schedule();
+    }
+    function removeText(id, quiet) {
+        st.texts = st.texts.filter(function (t) { return t.id !== id; });
+        if (st.sel === id) st.sel = null;
+        if (!quiet) { buildPanel(); schedule(); }
+    }
+    $('t-input').addEventListener('input', function () { if (editing) { editing.text = this.value; schedule(); } });
+    $('t-done').onclick = function () { closeText(true); };
+    $('t-cancel').onclick = function () { closeText(false); };
+
+    // ---------- gestur di kanvas ----------
+    var ptrs = new Map(), drag = null, pinch = null;
+    function rectOf() { return cv.getBoundingClientRect(); }
+    function hitText(e) {
+        var r = rectOf(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+        for (var i = st.texts.length - 1; i >= 0; i--) {
+            var it = st.texts[i], b = bounds[it.id];
+            if (b && fx >= b.x - 0.02 && fx <= b.x + b.w + 0.02 && fy >= b.y - 0.012 && fy <= b.y + b.h + 0.012) return it;
+        }
+        return null;
+    }
+    function photoClamp() {
+        if (!st.photo) return;
+        var t = C.clampTransform(900, 1600, st.photo.width, st.photo.height, st);
+        st.zoom = t.zoom; st.ox = t.ox; st.oy = t.oy;
+    }
+    function dist() { var a = Array.from(ptrs.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+
+    cv.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (ptrs.size === 2) {
+            var it = selText();
+            pinch = { d0: dist() || 1, text: it, v0: it ? it.size : st.zoom };
+            drag = null; return;
+        }
+        if (ptrs.size > 2) return;
+        var hit = hitText(e), prev = st.sel;
+        if (hit) { drag = { type: 'text', it: hit, sx: e.clientX, sy: e.clientY, x0: hit.x, y0: hit.y, moved: false, wasSel: prev === hit.id }; select(hit.id); }
+        else { select(null); drag = st.mode === 'photo' ? { type: 'photo', sx: e.clientX, sy: e.clientY, ox0: st.ox, oy0: st.oy } : null; }
+    });
+    cv.addEventListener('pointermove', function (e) {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && ptrs.size === 2) {
+            var k = dist() / pinch.d0;
+            if (pinch.text) pinch.text.size = C.clampTextSize(pinch.v0 * k);
+            else if (st.mode === 'photo') { st.zoom = pinch.v0 * k; photoClamp(); }
+            schedule(); return;
+        }
+        if (!drag) return;
+        var r = rectOf(), dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+        if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+        if (drag.type === 'text') {
+            drag.it.x = C.clamp(drag.x0 + dx / r.width, 0.03, 0.97); drag.it.y = C.clamp(drag.y0 + dy / r.height, 0.03, 0.97);
+        } else { st.ox = drag.ox0 + dx / r.width; st.oy = drag.oy0 + dy / r.height; photoClamp(); }
+        schedule();
+    });
+    function up(e) {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.delete(e.pointerId);
+        if (ptrs.size < 2) pinch = null;
+        if (ptrs.size === 0) {
+            if (drag && drag.type === 'text' && !drag.moved && drag.wasSel) openText(drag.it.id);
+            if (drag && drag.type === 'photo' && st.tab === 'fit') { var z = $('zoom-range'); if (z) z.value = st.zoom; }
+            drag = null;
+        }
+    }
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', function (e) {
+        if (st.mode !== 'photo') return;
+        e.preventDefault(); st.zoom *= e.deltaY < 0 ? 1.08 : 1 / 1.08; photoClamp(); schedule();
+        var z = $('zoom-range'); if (z) z.value = st.zoom;
+    }, { passive: false });
+    cv.addEventListener('dblclick', function () {
+        if (st.mode !== 'photo') return;
+        st.fit = st.fit === 'cover' ? 'contain' : 'cover'; st.zoom = 1; st.ox = st.oy = 0; if (st.tab === 'fit') buildPanel(); schedule();
+    });
+    window.addEventListener('keydown', function (e) {
+        if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) { if (e.key === 'Escape' && editing) closeText(false); return; }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel) { e.preventDefault(); removeText(st.sel); }
+        if (e.key === 'Escape') { if (!$('share-sheet').hidden) closeShare(); }
+    });
+
+    // ---------- masuk editor ----------
+    function enterEditor() {
+        $('start').hidden = true; $('editor').hidden = false;
+        buildTabs(); buildPanel(); layout();
+    }
+    $('pick-gallery').onclick = function () { $('file-gallery').click(); };
+    $('pick-camera').onclick = function () { $('file-camera').click(); };
+    $('pick-text').onclick = function () {
+        st.mode = 'text'; st.tab = 'bg'; enterEditor(); st.tab = 'text'; buildTabs(); buildPanel(); openText(null);
+    };
+    ['file-gallery', 'file-camera'].forEach(function (id) {
+        $(id).onchange = function () { loadPhoto(this.files[0]); this.value = ''; };
+    });
+    var startEl = $('start');
+    ['dragover', 'dragenter'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); if (!$('start').hidden) startEl.classList.add('drag'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { document.addEventListener(ev, function () { startEl.classList.remove('drag'); }); });
+    document.addEventListener('drop', function (e) { e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadPhoto(f); });
+    document.addEventListener('paste', function (e) {
+        var items = (e.clipboardData && e.clipboardData.files) || []; if (items[0]) loadPhoto(items[0]);
+    });
+    function leave() {
+        if (dirty() && !confirm('Buang story ini?')) return;
+        st.posted = true;
+        location.href = '/home.html';
+    }
+    $('start-back').onclick = leave; $('btn-close').onclick = leave;
+    window.addEventListener('beforeunload', function (e) { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('resize', function () { if (!$('editor').hidden) layout(); });
+    if (window.ResizeObserver) new ResizeObserver(function () { if (!$('editor').hidden) layout(); }).observe($('stage-area'));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (!$('editor').hidden) layout(); });
+
+    // ---------- bagikan ----------
+    function buildPrivacy() {
+        var box = $('priv-opts'); box.textContent = '';
+        PRIVACY.forEach(function (p) {
+            var b = el('button', 'opt' + (st.privacy === p[0] ? ' on' : '')); b.type = 'button';
+            var tx = el('div'); tx.appendChild(el('b', null, p[2])); tx.appendChild(el('small', null, p[3]));
+            var ic = el('span', 'ic'); ic.innerHTML = window.MediIcon ? MediIcon.svg(p[1], 22) : ''; b.appendChild(ic); b.appendChild(tx);
+            b.onclick = function () { st.privacy = p[0]; buildPrivacy(); };
+            box.appendChild(b);
+        });
+    }
+    function openShare() {
+        if (st.mode === 'photo' && !st.photo) return toast('Pilih foto dulu.', true);
+        if (st.mode === 'text' && !st.texts.some(function (t) { return t.text.trim(); })) return toast('Tulis teks dulu.', true);
+        select(null); buildPrivacy(); $('up-progress').hidden = true; $('share-go').disabled = false; $('share-sheet').hidden = false;
+    }
+    function closeShare() { if (!$('share-go').disabled) $('share-sheet').hidden = true; }
+    $('btn-share').onclick = openShare;
+    $('share-cancel').onclick = closeShare;
+    $('share-sheet').addEventListener('click', function (e) { if (e.target === $('share-sheet')) closeShare(); });
+
+    function exportBlob() {
+        return Promise.all([document.fonts.load('40px VT323'), document.fonts.load('900 40px Orbitron')].map(function (p) { return p.catch(function () {}); })).then(function () {
+            return new Promise(function (resolve, reject) {
+                var out = document.createElement('canvas'); out.width = C.OUT_W; out.height = C.OUT_H;
+                render(out.getContext('2d'), out.width, out.height, {});
+                out.toBlob(function (b) { b ? resolve(b) : reject(new Error('export')); }, 'image/jpeg', 0.9);
+            });
+        });
+    }
+    $('share-go').onclick = function () {
+        var go = $('share-go'); go.disabled = true;
+        var prog = $('up-progress'); prog.hidden = false; prog.firstChild.style.width = '4%';
+        var caption = st.texts.map(function (t) { return t.text.trim(); }).filter(Boolean).join(' ').slice(0, 300);
+        exportBlob().then(function (blob) {
+            var fd = new FormData();
+            fd.append('image', blob, 'story.jpg'); fd.append('privacy', st.privacy);
+            fd.append('storyType', st.mode === 'text' ? 'text' : 'photo'); fd.append('caption', caption);
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/stories');
+            xhr.upload.onprogress = function (e) { if (e.lengthComputable) prog.firstChild.style.width = Math.max(4, Math.round(e.loaded / e.total * 96)) + '%'; };
+            xhr.onload = function () {
+                var d = {}; try { d = JSON.parse(xhr.responseText); } catch (_) {}
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    prog.firstChild.style.width = '100%'; st.posted = true; toast('Story terkirim ✓');
+                    setTimeout(function () { location.href = '/home.html'; }, 700);
+                } else if (xhr.status === 401 && d.code === 'AUTH_REQUIRED') {
+                    location.href = '/index.html?expired=1';
+                } else { fail(d.error || 'Gagal mengirim story (' + xhr.status + ').'); }
+            };
+            xhr.onerror = function () { fail('Koneksi terputus. Coba lagi.'); };
+            xhr.send(fd);
+        }).catch(function () { fail('Gagal menyiapkan gambar. Coba foto lain.'); });
+        function fail(msg) { go.disabled = false; prog.hidden = true; toast(msg, true); }
+    };
+
+    // ---------- mulai ----------
+    fetch('/api/settings').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d && d.settings && (d.settings.defaultStoryPrivacy === 'friends' || d.settings.defaultStoryPrivacy === 'public')) st.privacy = d.settings.defaultStoryPrivacy;
+    }).catch(function () {});
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (st.mode) schedule(); });
+    window.__story = { st: st, render: render, exportBlob: exportBlob };   // untuk pengujian
+})();
+</script>
+</body>
+</html>

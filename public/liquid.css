@@ -1,0 +1,16 @@
+/* LIQUID MERCURY — @mention / #hashtag (dipakai di home, profile, modal post) */
+@keyframes liquidMercury{0%{background-position:0% 50%}20%{background-position:35% 60%}40%{background-position:70% 40%}60%{background-position:40% 70%}80%{background-position:85% 35%}100%{background-position:0% 50%}}
+@keyframes liquidUnderline{0%{background-position:0% 0%}50%{background-position:100% 0%}100%{background-position:0% 0%}}
+.mention,.hashtag{
+  position:relative;display:inline-block;font-weight:700;cursor:pointer;text-decoration:none;letter-spacing:.3px;
+  background:linear-gradient(115deg,var(--ms-gbg-5a5a5a,#5a5a5a) 0%,var(--ms-gbg-9e9e9e,#9e9e9e) 12%,var(--ms-gbg-7a7a7a,#7a7a7a) 24%,var(--ms-gbg-bebebe,#bebebe) 36%,var(--ms-gbg-3d3d3d,#3d3d3d) 48%,var(--ms-gbg-a6a6a6,#a6a6a6) 58%,var(--ms-gbg-666666,#666666) 72%,var(--ms-gbg-909090,#909090) 84%,var(--ms-gbg-7d7d7d,#7d7d7d) 100%);
+  background-size:300% 300%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:liquidMercury 7s ease-in-out infinite;filter:contrast(1.08) brightness(1.02);
+}
+.mention::after,.hashtag::after{
+  content:"";position:absolute;left:0;bottom:-3px;width:100%;height:1.5px;
+  background:linear-gradient(90deg,var(--ms-gbg-555555,#555555),#bdc0c2,var(--ms-gbg-777777,#777777),var(--ms-gbg-c2c2c2,#c2c2c2),var(--ms-gbg-555555,#555555));background-size:250% 100%;
+  animation:liquidUnderline 5s ease-in-out infinite;opacity:.9;
+}
+.mention:hover,.hashtag:hover{filter:brightness(1.12) contrast(1.15);transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){.mention,.hashtag,.mention::after,.hashtag::after{animation:none}}

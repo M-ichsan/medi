@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/theme-init.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/pwa/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/pwa/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/pwa.js"></script>
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/modern.css">
+<link rel="stylesheet" href="/avatar-frame.css">
+<link rel="stylesheet" href="/mobile-nav.css">
+<link rel="stylesheet" href="/relations.css">
+<script src="/socket.io/socket.io.js"></script>
+<script src="/medi-core.js"></script>
+<script src="/story.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDI - Profile</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=VT323&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+    --bg:var(--ms-g-d9d9d9,#d9d9d9);
+    --panel:var(--ms-g-efefef,#efefef);
+    --line:var(--ms-line,#111111);
+    --soft:var(--ms-g-6f6f6f,#6f6f6f);
+    --cut:18px;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background-color:var(--ms-gbg-050505,#050505);
+
+    background-image:
+    radial-gradient(
+        rgba(255,255,255,.18) 1px,
+        transparent 1px
+    );
+
+    background-size:22px 22px;
+
+    color:var(--ms-tblack,#000000);
+
+    font-family:var(--ms-font-mono,'VT323',monospace);
+
+    padding:20px;
+
+    overflow-x:hidden;
+
+    image-rendering:pixelated;
+}
+/* MAIN GRID */
+.grid-layout{
+    display:grid;
+    grid-template-columns:320px 1fr;
+    gap:16px;
+
+    max-width:1400px;
+
+    margin:auto;
+}
+
+/* PANEL */
+.panel{
+    position:relative;
+
+    background:var(--panel);
+
+    border:2px solid var(--line);
+
+    padding:18px;
+
+    overflow:hidden;
+
+    box-shadow:
+    5px 5px 0 var(--ms-shadow,#111111),
+    inset 0 0 0 1px var(--ms-white,#ffffff);
+
+    isolation:isolate;
+}
+
+/* tech lines */
+.panel::before{
+    content:"";
+    position:absolute;
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 18px,
+    rgba(0,0,0,.04) 19px);
+
+    pointer-events:none;
+}
+
+.panel::after{
+    content:"+ + +";
+
+    position:absolute;
+
+    top:8px;
+    right:12px;
+
+    color:var(--ms-gt-777777,#777777);
+
+    font-size:.7rem;
+
+    letter-spacing:2px;
+}
+
+/* CUTS */
+.cut-tl-br{
+    clip-path:polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut));
+}
+
+.cut-tr-bl{
+    clip-path:polygon(
+    0 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)));
+}
+
+/* LABELS */
+.label{
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:.6rem;
+
+    letter-spacing:2px;
+
+    text-transform:uppercase;
+
+    color:var(--ms-gt-555555,#555555);
+
+    display:flex;
+
+    justify-content:space-between;
+
+    margin-bottom:10px;
+
+    border-bottom:1px dashed var(--ms-gb-8d8d8d,#8d8d8d);
+
+    padding-bottom:5px;
+}
+
+/* TITLE */
+h1{
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:2rem;
+
+    line-height:.8;
+
+    letter-spacing:-1px;
+
+    margin:0;
+
+    text-transform:uppercase;
+}
+
+/* AVATAR */
+.avatar{
+    width:100%;
+    aspect-ratio: 1;
+
+    border:2px solid var(--ms-line,#111111);
+
+    margin-bottom:14px;
+
+    background:
+    linear-gradient(
+    135deg,
+    var(--ms-black,#000000) 0%,
+    var(--ms-gbg-3b3b3b,#3b3b3b) 20%,
+    var(--ms-gbg-d9d9d9,#d9d9d9) 50%,
+    var(--ms-dark,#111111) 100%);
+
+    position:relative;
+
+    overflow:hidden;
+}
+
+.avatar::before{
+    content: "";
+    display: none;
+}
+
+.avatar::after{
+    content:"";
+
+    position:absolute;
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    0deg,
+    rgba(255,255,255,.05) 0px,
+    rgba(255,255,255,.05) 1px,
+    transparent 1px,
+    transparent 3px);
+
+    mix-blend-mode:overlay;
+}
+
+/* MINI DATA */
+.mini-data{
+    display:flex;
+    justify-content:space-between;
+
+    margin-top:8px;
+
+    border-top:1px dashed var(--ms-gb-999999,#999999);
+
+    padding-top:6px;
+
+    font-size:.8rem;
+
+    color:var(--ms-gt-444444,#444444);
+}
+
+/* BIO */
+.bio{
+    font-size:1.25rem;
+
+    line-height:1.1;
+
+    color:var(--ms-gt-222222,#222222);
+}
+
+/* BUTTON */
+.btn{
+
+    width:100%;
+
+    margin-top:18px;
+
+    padding:15px;
+
+    border:none;
+
+    cursor:pointer;
+
+    background:var(--ms-dark,#111111);
+
+    color:var(--ms-on-dark,#ffffff);
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    font-size:.8rem;
+
+    letter-spacing:3px;
+
+    clip-path:polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px);
+
+    transition:.15s ease;
+}
+
+.btn:hover{
+    transform:translate(2px,2px);
+}
+
+/* BARCODE */
+.barcode{
+    display:flex;
+    align-items:flex-end;
+    gap:2px;
+
+    height:35px;
+
+    margin:16px 0;
+}
+
+.bar{
+    background:var(--ms-black,#000000);
+    width:4px;
+}
+
+/* BIG BARCODE */
+.barrcode{
+    position:relative;
+
+    width:100%;
+    height:70px;
+
+    border:2px solid var(--ms-line,#111111);
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    var(--ms-black,#000000) 0px,
+    var(--ms-black,#000000) 2px,
+    var(--ms-surface,#ffffff) 2px,
+    var(--ms-surface,#ffffff) 3px,
+    var(--ms-black,#000000) 3px,
+    var(--ms-black,#000000) 5px,
+    var(--ms-surface,#ffffff) 5px,
+    var(--ms-surface,#ffffff) 7px,
+    var(--ms-black,#000000) 7px,
+    var(--ms-black,#000000) 9px,
+    var(--ms-surface,#ffffff) 9px,
+    var(--ms-surface,#ffffff) 12px);
+
+    overflow:visible;
+
+    margin-top:10px;
+}
+
+/* chrome star */
+.barrcode::after{
+    content:"✦";
+
+    position:absolute;
+
+    right:-18px;
+
+    top:50%;
+
+    transform:translateY(-50%) rotate(15deg);
+
+    font-size:2rem;
+
+    background:linear-gradient(
+    180deg,
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-777777,#777777),
+    var(--ms-black,#000000),
+    var(--ms-surface,#ffffff));
+
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+
+    filter:drop-shadow(2px 2px 0 var(--ms-black,#000000));
+}
+
+/* STATS */
+.stats{
+    display:flex;
+    gap:50px;
+}
+
+.stat-num{
+    font-size:4rem;
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    line-height:.8;
+
+    letter-spacing:-5px;
+}
+
+/* FEED */
+.feed-line{
+    font-size:1.2rem;
+
+    margin-bottom:4px;
+}
+
+.debug-log{
+    margin-top:18px;
+
+    border-top:1px dashed var(--ms-gb-888888,#888888);
+
+    padding-top:12px;
+
+    color:var(--ms-gt-444444,#444444);
+
+    line-height:1.5;
+
+    font-size:1rem;
+}
+
+/* SIDE DECOR */
+.tech-row{
+    display:flex;
+    gap:6px;
+
+    margin-top:10px;
+}
+
+.tech-box{
+    width:20px;
+    height:20px;
+
+    border:1px solid var(--ms-line,#111111);
+
+    background:var(--ms-gbg-d8d8d8,#d8d8d8);
+}
+
+/* MODAL */
+#edit-modal{
+    display:none;
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.75);
+
+    backdrop-filter:blur(5px);
+
+    z-index:100;
+
+    justify-content:center;
+
+    align-items:center;
+}
+
+.modal-content{
+    width:360px;
+
+    background:var(--ms-gbg-ececec,#ececec);
+
+    border:2px solid var(--ms-line,#111111);
+
+    padding:22px;
+
+    box-shadow:6px 6px 0 var(--ms-shadow,#111111);
+}
+
+/* INPUT */
+input{
+    width:100%;
+
+    margin-bottom:12px;
+
+    padding:12px;
+
+    border:2px solid var(--ms-line,#111111);
+
+    background:var(--ms-gbg-f7f7f7,#f7f7f7);
+
+    font-family:var(--ms-font-mono,'VT323',monospace);
+
+    font-size:1.2rem;
+}
+
+/* RESPONSIVE */
+/* MOBILE */
+
+@media(max-width:900px){
+
+body{
+    padding:12px;
+}
+
+/* Grid goes single column */
+.grid-layout{
+    grid-template-columns:1fr;
+    gap:12px;
+    padding-bottom: 70px;
+}
+
+.panel{
+    padding:14px;
+    overflow: visible;
+}
+
+/* ---- PROFILE TOP CARD: pic left, info right ---- */
+.mobile-profile-top {
+    
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+}
+
+.avatar{
+    /* 1:1 square, fixed size on mobile */
+    width: 100px !important;
+    height: 100px !important;
+    min-width: 100px;
+    flex-shrink: 0;
+    margin-bottom: 0;
+}
+
+.mobile-profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+h1{
+    font-size:1.5rem;
+    letter-spacing:-1px;
+    line-height: 1;
+    margin-bottom: 8px;
+}
+
+.bio{
+    font-size:1rem;
+}
+
+.stats{
+    gap:18px;
+    flex-wrap:wrap;
+}
+
+.stat-num{
+    font-size:2.2rem;
+    letter-spacing:-2px;
+}
+
+.btn{
+    font-size:.65rem;
+    padding:11px;
+}
+
+.modal-content{
+    width:100%;
+}
+
+/* Mobile sticky top action bar */
+.mobile-profile-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--ms-gbg-f4f4f4,#f4f4f4);
+    border: 2px solid var(--ms-line,#111111);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    box-shadow: 4px 4px 0 var(--ms-shadow,#111111);
+}
+.mobile-profile-topbar-title {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .6rem;
+    letter-spacing: 1px;
+    font-weight: bold;
+}
+.mobile-profile-topbar-actions {
+    display: flex;
+    gap: 6px;
+}
+.mobile-profile-topbar-actions a {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .45rem;
+    letter-spacing: 1px;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    padding: 7px 10px;
+    cursor: pointer;
+    text-decoration: none;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+}
+
+/* Hide desktop nav links (replaced by topbar) */
+header .mobile-profile-topbar { display: none; }
+
+/* Labels smaller */
+.label {
+    font-size: .5rem;
+}
+
+/* barcode smaller */
+.barcode {
+    height: 30px;
+    margin: 10px 0;
+}
+
+#mood-label-badge {
+    font-size: .45rem !important;
+    padding: 1px 4px !important;
+    letter-spacing: 0.5px !important;
+}
+
+}
+
+/* EXTRA SMALL PHONES */
+
+@media(max-width:500px){
+
+body{
+
+    padding:8px;
+}
+
+.panel{
+
+    padding:12px;
+}
+
+h1{
+
+    font-size:1.8rem;
+}
+
+.label{
+
+    font-size:.5rem;
+
+    letter-spacing:1px;
+}
+
+.avatar{
+
+    height:150px;
+}
+
+.stat-num{
+
+    font-size:2rem;
+}
+
+.bio{
+
+    font-size:1rem;
+}
+
+.barrcode{
+
+    height:50px;
+}
+
+}
+</style>
+
+<style>
+/* Desktop: mobile-profile-top stacks vertically */
+.mobile-profile-top {
+    display: block;
+}
+.mobile-profile-info {
+    margin-top: 14px;
+}
+/* Mobile topbar hidden on desktop */
+.mobile-profile-topbar {
+    display: none;
+}
+/* Avatar: full width on desktop, fixed square */
+.mobile-profile-top > div:first-child {
+    width: 100%;
+    display: block;
+}
+.mobile-profile-top > div:first-child .avatar {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 !important;
+}
+/* Avatar: full width on desktop, 1:1 square on mobile */
+@media(max-width:900px){
+    .mobile-profile-top {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+    }
+    .mobile-profile-info {
+        margin-top: 0;
+        flex: 1;
+        min-width: 0;
+    }
+    /* Reset desktop avatar override back to mobile size */
+    .mobile-profile-top > div:first-child {
+        width: auto !important;
+    }
+    .mobile-profile-top > div:first-child .avatar {
+        width: 100px !important;
+        height: 100px !important;
+        min-width: 100px !important;
+        aspect-ratio: 1 !important;
+        flex-shrink: 0 !important;
+        margin-bottom: 0 !important;
+    }
+    .avatar {
+        background-size: cover !important;
+        background-position: center !important;
+    }
+    /* Hide desktop home/logout links from stats panel on mobile */
+    .stats-panel-nav {
+        display: none;
+    }
+}
+@media(min-width:901px){
+    .mobile-profile-topbar {
+        display: none !important;
+    }
+}
+/* ================================================= */
+/* PUSH TOAST — Y2K BRUTAL MERCURY BNW */
+/* ================================================= */
+
+#toast-container {
+
+    position:fixed;
+
+    bottom:24px;
+    right:24px;
+
+    z-index:999999;
+
+    display:flex;
+
+    flex-direction:column-reverse;
+
+    gap:14px;
+
+    pointer-events:none;
+}
+
+/* ================================================= */
+/* TOAST */
+/* ================================================= */
+
+.toast {
+
+    position:relative;
+
+    background:
+    linear-gradient(
+    180deg,
+    var(--ms-gbg-f5f5f5,#f5f5f5),
+    var(--ms-gbg-dfdfdf,#dfdfdf));
+
+    border:
+    2px solid var(--ms-line,#111111);
+
+    padding:
+    14px
+    16px;
+
+    display:flex;
+
+    align-items:center;
+
+    gap:13px;
+
+    min-width:290px;
+
+    max-width:350px;
+
+    overflow:hidden;
+
+    pointer-events:all;
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    clip-path:polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px);
+
+    box-shadow:
+    6px 6px 0 var(--ms-shadow,#111111),
+    inset 0 0 0 1px rgba(255,255,255,.7);
+
+    animation:
+    toast-in .32s cubic-bezier(.22,.9,.32,1);
+
+    isolation:isolate;
+}
+
+/* techno overlay */
+
+.toast::before{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+    repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 18px,
+    rgba(0,0,0,.03) 19px);
+
+    pointer-events:none;
+}
+
+/* ================================================= */
+/* MERCURY BAR */
+/* ================================================= */
+
+/* ================================================= */
+/* MERCURY LINE */
+/* ================================================= */
+
+.toast::after{
+
+    content:"";
+
+    position:absolute;
+
+    left:10px;
+    right:10px;
+
+    bottom:-11px;
+
+    height:7px;
+
+    z-index:5;
+
+    border:
+    1.5px solid var(--ms-line,#111111);
+
+    clip-path:polygon(
+    8px 0,
+    100% 0,
+    calc(100% - 8px) 100%,
+    0 100%);
+
+    background:
+    linear-gradient(
+    90deg,
+
+    var(--ms-gbg-fdfdfd,#fdfdfd) 0%,
+    var(--ms-gbg-cfcfcf,#cfcfcf) 12%,
+    var(--ms-surface,#ffffff) 22%,
+    var(--ms-gbg-7a7a7a,#7a7a7a) 34%,
+    var(--ms-gbg-ececec,#ececec) 48%,
+    var(--ms-gbg-666666,#666666) 60%,
+    var(--ms-surface,#ffffff) 72%,
+    var(--ms-gbg-a5a5a5,#a5a5a5) 84%,
+    var(--ms-gbg-f8f8f8,#f8f8f8) 100%
+    );
+
+    background-size:
+    260% 100%;
+
+    animation:
+    mercuryFlow 7s linear infinite;
+
+    box-shadow:
+    0 0 12px rgba(255,255,255,.22),
+    0 2px 0 var(--ms-shadow,#111111);
+}
+
+/* ================================================= */
+/* Y2K DECOR */
+/* ================================================= */
+
+.toast .toast-corner{
+
+    position:absolute;
+
+    width:8px;
+    height:8px;
+
+    border:
+    1.5px solid var(--ms-line,#111111);
+
+    background:var(--ms-surface,#ffffff);
+
+    z-index:2;
+}
+
+.toast .toast-corner.tl{
+
+    top:-2px;
+    left:-2px;
+}
+
+.toast .toast-corner.br{
+
+    bottom:-2px;
+    right:-2px;
+}
+
+/* ================================================= */
+/* ICON */
+/* ================================================= */
+
+.toast-icon {
+
+    width:42px;
+    height:42px;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    flex-shrink:0;
+
+    border:
+    2px solid var(--ms-line,#111111);
+
+    background:
+    linear-gradient(
+    135deg,
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-cfcfcf,#cfcfcf),
+    var(--ms-gbg-9a9a9a,#9a9a9a));
+
+    font-size:1rem;
+
+    box-shadow:
+    2px 2px 0 var(--ms-shadow,#111111);
+
+    clip-path:polygon(
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%,
+    0 8px);
+}
+
+/* ================================================= */
+/* BODY */
+/* ================================================= */
+
+.toast-body {
+
+    flex:1;
+
+    min-width:0;
+}
+
+.toast-type {
+
+    font-size:.42rem;
+
+    letter-spacing:2.5px;
+
+    color:var(--ms-gt-777777,#777777);
+
+    margin-bottom:4px;
+}
+
+.toast-msg {
+
+    font-size:.58rem;
+
+    letter-spacing:1px;
+
+    color:var(--ms-ink,#111111);
+
+    line-height:1.45;
+
+    word-break:break-word;
+}
+
+/* ================================================= */
+/* CLOSE */
+/* ================================================= */
+
+.toast-close {
+
+    background:none;
+
+    border:none;
+
+    cursor:pointer;
+
+    font-size:.85rem;
+
+    color:var(--ms-gt-888888,#888888);
+
+    padding-left:8px;
+
+    font-family:var(--ms-font-display,'Orbitron',sans-serif);
+
+    flex-shrink:0;
+
+    transition:.15s;
+}
+
+.toast-close:hover {
+
+    color:var(--ms-ink,#111111);
+
+    transform:scale(1.12);
+}
+
+/* ================================================= */
+/* TYPE ACCENTS */
+/* ================================================= */
+
+.toast[data-type="LIKE"]{
+
+    border-left:
+    5px solid var(--ms-gb-888888,#888888);
+}
+
+.toast[data-type="COMMENT"]{
+
+    border-left:
+    5px solid var(--ms-gb-555555,#555555);
+}
+
+.toast[data-type="FRIEND_REQUEST"]{
+
+    border-left:
+    5px solid var(--ms-gb-222222,#222222);
+}
+
+.toast[data-type="DM"]{
+
+    border-left:
+    5px solid var(--ms-gb-999999,#999999);
+}
+
+/* ================================================= */
+/* ANIMATIONS */
+/* ================================================= */
+
+@keyframes toast-in {
+
+    from{
+
+        opacity:0;
+
+        transform:
+        translateX(45px)
+        scale(.96);
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:
+        translateX(0)
+        scale(1);
+    }
+}
+
+@keyframes toast-out {
+
+    from{
+
+        opacity:1;
+
+        transform:
+        translateX(0);
+    }
+
+    to{
+
+        opacity:0;
+
+        transform:
+        translateX(45px);
+    }
+}
+
+.toast.hiding{
+
+    animation:
+    toast-out .28s ease forwards;
+}
+
+/* mercury */
+
+@keyframes mercuryFlow{
+
+    0%{
+
+        background-position:
+        0% 0%;
+    }
+
+    100%{
+
+        background-position:
+        240% 0%;
+    }
+}
+
+/* ================================================= */
+/* MOBILE */
+/* ================================================= */
+
+@media(max-width:700px){
+
+    #toast-container{
+
+        bottom:72px;
+
+        right:12px;
+        left:12px;
+    }
+
+    .toast{
+
+        min-width:unset;
+
+        max-width:100%;
+    }
+}
+
+/* ================================================= */
+/* MOOD SYSTEM */
+/* ================================================= */
+
+#mood-picker-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    justify-content: center;
+    align-items: center;
+}
+
+#mood-picker-modal.open {
+    display: flex;
+}
+
+.mood-picker-box {
+    background: var(--ms-gbg-efefef,#efefef);
+    border: 2px solid var(--ms-line,#111111);
+    box-shadow: 6px 6px 0 var(--ms-shadow,#111111);
+    padding: 20px;
+    width: min(420px, 94vw);
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    position: relative;
+}
+
+.mood-picker-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0px, transparent 18px, rgba(0,0,0,.03) 19px);
+    pointer-events: none;
+}
+
+.mood-picker-header {
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .6rem;
+    letter-spacing: 2px;
+    color: var(--ms-gt-555555,#555555);
+    border-bottom: 1px dashed var(--ms-gb-999999,#999999);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.mood-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.mood-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 6px;
+    border: 1px solid var(--ms-gb-bbbbbb,#bbbbbb);
+    background: var(--ms-surface,#ffffff);
+    cursor: pointer;
+    transition: all .15s ease;
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .38rem;
+    letter-spacing: 1px;
+    color: var(--ms-gt-333333,#333333);
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.mood-btn:hover {
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border-color: var(--ms-line,#111111);
+    transform: translate(1px,1px);
+}
+
+.mood-btn:hover svg path, .mood-btn:hover svg rect, .mood-btn:hover svg circle, .mood-btn:hover svg line, .mood-btn:hover svg polygon {
+    fill: var(--ms-white,#ffffff);
+    stroke: var(--ms-white,#ffffff);
+}
+
+.mood-btn.active {
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border-color: var(--ms-line,#111111);
+    box-shadow: 2px 2px 0 var(--ms-g-444444,#444444);
+}
+
+.mood-btn.active svg path, .mood-btn.active svg rect, .mood-btn.active svg circle, .mood-btn.active svg line, .mood-btn.active svg polygon {
+    fill: var(--ms-white,#ffffff);
+    stroke: var(--ms-white,#ffffff);
+}
+
+.mood-btn svg {
+    width: 24px;
+    height: 24px;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
+.mood-custom-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px;
+    border-top: 1px dashed var(--ms-gb-cccccc,#cccccc);
+    padding-top: 12px;
+}
+
+.mood-custom-input {
+    flex: 1;
+    background: var(--ms-surface,#ffffff);
+    border: 2px solid var(--ms-line,#111111);
+    color: var(--ms-ink,#111111);
+    font-family: var(--ms-font-mono,'VT323',monospace);
+    font-size: 1.2rem;
+    padding: 8px 10px;
+    outline: none;
+    margin-bottom: 0 !important;
+}
+
+.mood-action-row {
+    display: flex;
+    gap: 8px;
+}
+
+.mood-save-btn {
+    flex: 1;
+    background: var(--ms-dark,#111111);
+    color: var(--ms-on-dark,#ffffff);
+    border: none;
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .5rem;
+    padding: 11px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    transition: .15s;
+}
+
+.mood-save-btn:hover { transform: translate(2px,2px); }
+
+.mood-clear-btn {
+    background: var(--ms-gbg-f4f4f4,#f4f4f4);
+    color: var(--ms-ink,#111111);
+    border: 2px solid var(--ms-line,#111111);
+    font-family: var(--ms-font-display,'Orbitron',sans-serif);
+    font-size: .5rem;
+    padding: 11px 14px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    transition: .15s;
+}
+
+.mood-clear-btn:hover { transform: translate(2px,2px); }
+</style>
+<link rel="stylesheet" href="/share-post.css">
+<link rel="stylesheet" href="/post-media.css">
+<link rel="stylesheet" href="/post-menu.css">
+<link rel="stylesheet" href="/profile-v2.css">
+<link rel="stylesheet" href="/liquid.css">
+<link rel="stylesheet" href="/comments.css">
+<link rel="stylesheet" href="/link-preview.css">
+<script src="/icons.js"></script>
+<script src="/toast.js"></script>
+<script src="/link-preview.js"></script>
+<script src="/avatar-frame.js"></script>
+<script src="/relations.js"></script>
+<script src="/profile-actions.js"></script>
+</head>
+
+<body>
+
+<!-- MOBILE TOP ACTION BAR -->
+<div class="mobile-profile-topbar" id="mob-profile-topbar" style="display:none;">
+    <div class="mobile-profile-topbar-title">[ MEDI ]</div>
+    <div class="mobile-profile-topbar-actions">
+        <button type="button" id="mob-edit-btn" class="mob-edit-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="mob-edit-menu" aria-label="Edit profil dan pengaturan" title="Edit profil dan pengaturan" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5l3.5 3.5L8.5 19zM14 6l4 4"/></svg></button>
+    </div>
+</div>
+<script>
+(function(){
+    if(window.innerWidth <= 900){
+        document.getElementById('mob-profile-topbar').style.display = 'flex';
+    }
+})();
+</script>
+
+<div class="grid-layout">
+
+<!-- LEFT -->
+<aside>
+
+<div class="panel cut-tl-br" id="pv-idcard">
+
+<div class="label">
+<span>[001] PROFILE_</span>
+<span>X-792</span>
+</div>
+
+<!-- Mobile: pic left, info right. Desktop: stacked -->
+<div class="mobile-profile-top">
+
+<div style="position:relative; width:100%">
+    <div id="profile-pic" class="avatar" style="background-size:cover; background-position:center; cursor:pointer;" onclick="viewMyStories()"></div>
+    <div id="story-ring" style="display:none;"></div>
+    <div id="story-ring-line"></div>
+    <div id="story-add-btn" style="display:none; position:absolute; bottom:6px; right:6px; width:24px; height:24px; background:#111; color:#fff; border:2px solid #fff; cursor:pointer; font-size:16px; align-items:center; justify-content:center; font-family:'VT323'; z-index:10; box-shadow:2px 2px 0 #555;" onclick="openStoryUpload()">+</div>
+    <div id="mood-label-badge" onclick="handleAvatarClick(event)" style="position:absolute; top:6px; left:6px; background:var(--ms-surface,#fff); border:1px solid var(--ms-line,#111); padding:2px 6px; font-size:.7rem; font-family:'Orbitron'; z-index:100; cursor:pointer; letter-spacing:1px; user-select:none; pointer-events:all;">IDENTITY</div>
+</div>
+
+<div class="mobile-profile-info">
+<div class="label" style="margin-top:0;">
+<span>[002] IDENTITY_</span>
+<span>2026</span>
+</div>
+<h1 id="username-display">USER</h1>
+<div class="pv-status"><span id="user-status-label">[ACTIVE]</span></div>
+</div>
+
+</div>
+
+<div class="mini-data">
+<span>PXL-02</span>
+<span>LOCAL_SIGNAL</span>
+</div>
+
+<div id="action-buttons" style="margin-top: 15px;">
+            <button id="btn-edit" class="btn" onclick="showModal()" aria-label="Edit profil" title="Edit profil"><span class="lbl">[ EDIT_PROFILE ]</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20l1-5L16.5 3.5l3.5 3.5L8.5 19zM14 6l4 4"/></svg></button>
+            <a id="btn-settings" class="btn" href="/settings.html" style="display:none; margin-top:10px; text-align:center; text-decoration:none; box-sizing:border-box;" aria-label="Settings" title="Settings"><span class="lbl">[ SETTINGS ]</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></a>
+
+            <div class="pv-actrow" id="pv-actrow">
+<button id="btn-add-friend" class="btn" style="display: none;" onclick="addFriend()">[ + IKUTI ]</button>
+<button id="btn-more" class="btn pv-more2" type="button" hidden aria-label="Aksi lainnya" aria-haspopup="menu" aria-expanded="false" title="Lainnya"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+</div>
+<button id="btn-dm" class="btn" style="display: none; margin-top: 10px;" onclick="window.location.href='/chat.html?to=' + viewedUser">[ <i data-mi="mail"></i> DIRECT_MESSAGE ]</button>
+</div>
+
+</div>
+
+<!-- [007] ABOUT -->
+<div class="panel cut-tr-bl pv-about">
+    <div class="label"><span>[007] ABOUT_USER_</span><span>INFO</span></div>
+    <dl>
+        <div class="pv-bio-row"><dt>// BIO</dt><dd id="bio-display" class="muted">System online...</dd></div>
+        <div><dt>// JOINED</dt><dd id="about-joined" class="muted">-</dd></div>
+        <div><dt>// LOCATION</dt><dd id="about-location" class="muted">-</dd></div>
+        <div id="pv-rel-row" hidden><dt>// HUBUNGAN</dt><dd id="pv-rel" class="muted"></dd></div>
+    </dl>
+    <div class="barcode" style="margin-bottom:0;">
+        <div class="bar" style="height:100%"></div><div class="bar" style="height:70%"></div><div class="bar" style="height:90%"></div><div class="bar" style="height:40%"></div>
+        <div class="bar" style="height:100%"></div><div class="bar" style="height:60%"></div><div class="bar" style="height:80%"></div><div class="bar" style="height:50%"></div>
+    </div>
+</div>
+
+</aside>
+
+<!-- RIGHT -->
+<main style="display:flex; flex-direction:column; gap:16px; min-width:0;">
+
+<!-- [004] NETWORK_STATS + BANNER -->
+<div class="panel cut-tr-bl pv-stats" id="pv-stats" style="overflow:hidden;">
+    <div class="pv-banner default" id="pv-banner" aria-hidden="true"></div>
+    <div class="label">
+        <span>[004] NETWORK_STATS_</span>
+    </div>
+
+    <header class="stats-panel-nav" style="margin-bottom:16px;">
+        <div class="pv-sys">[ MEDI_SYSTEM ]</div>
+        <a href="#" id="home-link" class="pv-home"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><path d="M2 8l6-5.5L14 8M3.5 7v6.5h3.2V10h2.6v3.5h3.2V7"/></svg><span>HOME</span></a>
+    </header>
+
+    <div class="stats">
+        <div>
+            <div class="label">FRIENDS</div>
+            <button type="button" id="friends-count" class="pv-stat-btn" onclick="ProfileV2.showTab('friends')" aria-label="Lihat daftar teman">
+                <div class="stat-num"><span id="friends-count-num">0</span></div>
+            </button>
+        </div>
+        <div>
+            <div class="label">POSTS</div>
+            <button type="button" class="pv-stat-btn" onclick="ProfileV2.showTab('posts')" aria-label="Lihat post">
+                <div id="posts-count" class="stat-num">0</div>
+            </button>
+        </div>
+    </div>
+    <button type="button" class="pv-change" id="pv-banner-btn" style="display:none;" aria-label="Ganti banner" title="Ganti banner"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-4 4 3 3-2 6 4"/></svg><span class="pv-cl">CHANGE</span></button>
+</div>
+
+<!-- WELCOME: muncul sekali setelah daftar akun (?welcome=1) -->
+<section class="pv-welcome" id="pv-welcome" hidden aria-label="Pilih foto profil">
+    <div class="pw-head"><span>// SELAMAT DATANG DI MEDI</span><button type="button" class="pw-x" id="pw-close" aria-label="Tutup petunjuk">✕</button></div>
+    <div class="pw-body">
+        <p class="pw-t">Akunmu sudah jadi. Pilih satu karakter untuk foto profilmu, atau upload fotomu sendiri. Bisa diganti kapan saja lewat EDIT PROFILE.</p>
+        <div class="pv-pr" id="pw-row" role="group" aria-label="Karakter Medi"></div>
+        <div class="pw-act">
+            <button type="button" class="em-sm" id="pw-upload">⇪ UPLOAD FOTO SENDIRI</button>
+            <button type="button" class="em-sm ghost" id="pw-later">NANTI AJA</button>
+            <span class="pw-st" id="pw-st" role="status" aria-live="polite"></span>
+        </div>
+    </div>
+</section>
+
+<!-- TAB -->
+<nav class="pv-tabs" role="tablist" aria-label="Isi profil">
+    <button type="button" class="pv-tab" role="tab" id="pv-tab-posts" data-tab="posts" title="POSTS" aria-selected="true"><span class="pv-ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M4 10h16M10 10v10"/></svg></span><span class="pv-tx">POSTS</span><span class="pv-ar">&#9656;</span></button>
+    <button type="button" class="pv-tab" role="tab" id="pv-tab-friends" data-tab="friends" title="FRIENDS" aria-selected="false"><span class="pv-ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 5a3.5 3.5 0 010 6.5M18 14.5c2 .8 3.5 2.6 3.5 5.5"/></svg></span><span class="pv-tx">FRIENDS</span><span class="pv-ar">&#9656;</span></button>
+    <button type="button" class="pv-tab" role="tab" id="pv-tab-stories" data-tab="stories" title="STORIES" aria-selected="false"><span class="pv-ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg></span><span class="pv-tx">STORIES</span><span class="pv-ar">&#9656;</span></button>
+    <button type="button" class="pv-tab" role="tab" id="pv-tab-reposts" data-tab="reposts" title="REPOSTS" aria-selected="false"><span class="pv-ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 11V8h14M15 4l4 4-4 4M20 13v3H6M9 20l-4-4 4-4"/></svg></span><span class="pv-tx">REPOSTS</span><span class="pv-ar">&#9656;</span></button>
+    <button type="button" class="pv-tab" role="tab" id="pv-tab-saved" data-tab="saved" title="SAVED" aria-selected="false" hidden><span class="pv-ti"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></span><span class="pv-tx">SAVED</span><span class="pv-ar">&#9656;</span></button>
+</nav>
+
+<!-- ISI TAB -->
+<div class="panel pv-open" style="flex-grow:1;" id="pv-panel">
+    <div class="label">
+        <span id="pv-label">[005] USER_POSTS_</span>
+        <span id="pv-sublabel">DATA_LOGS</span>
+    </div>
+    <div class="pv-bar" id="pv-bar">
+        <span class="pv-count" id="pv-count"></span>
+        <div class="pv-tools">
+            <select class="pv-select" id="pv-sort" aria-label="Urutkan post">
+                <option value="latest">LATEST</option>
+                <option value="oldest">OLDEST</option>
+                <option value="popular">POPULAR</option>
+            </select>
+            <div class="pv-vt" role="group" aria-label="Tampilan post">
+                <button type="button" id="pv-v-list" aria-pressed="true" aria-label="Tampilan daftar" title="List"><svg viewBox="0 0 16 16"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h12v2H2z"/></svg></button>
+                <button type="button" id="pv-v-grid" aria-pressed="false" aria-label="Tampilan grid" title="Grid"><svg viewBox="0 0 16 16"><path d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/></svg></button>
+            </div>
+        </div>
+    </div>
+    <div id="user-posts-container" aria-live="polite">
+        <div style="color:var(--ms-gt-666666,#666); text-align:center; font-family:Orbitron; margin-top:30px;">
+            <p>Scanning network logs...</p>
+        </div>
+    </div>
+</div>
+
+</main>
+
+</div>
+
+<!-- EDIT PROFIL (tidak ada tombol hapus akun di sini; hapus akun ada di Settings) -->
+<div id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="em-title">
+  <div class="em-box">
+    <div class="em-head"><span id="em-title">[008] CONFIG_SYSTEM_ // EDIT</span><button type="button" class="em-x" aria-label="Tutup" onclick="hideModal()">✕</button></div>
+
+    <div class="em-body">
+      <div class="em-sec">
+        <div class="em-tag"><span>// BANNER</span><span>3:1</span></div>
+        <div class="em-banner default" id="em-banner"><span class="lbl" id="em-banner-lbl">NO_BANNER</span>
+          <div class="em-bbtns">
+            <button type="button" class="em-sm" id="em-banner-pick">⇪ GANTI</button>
+            <button type="button" class="em-sm ghost" id="em-banner-del">HAPUS</button>
+          </div>
+        </div>
+        <input type="file" id="edit-banner-file" accept="image/*" hidden>
+        <div class="em-avrow">
+          <div class="em-av" id="crop-preview-edit"></div>
+          <button type="button" class="em-sm" id="em-av-pick">⇪ FOTO PROFIL</button>
+          <button type="button" class="em-sm ghost" id="em-frame-pick">◎ BORDER</button>
+        </div>
+        <input type="file" id="edit-img-file" accept="image/*" hidden>
+        <div class="em-lock" id="em-banner-lock" hidden></div>
+      </div>
+
+      <div class="em-sec">
+        <div class="em-tag"><span>// KARAKTER MEDI</span><span>ATAU UPLOAD SENDIRI</span></div>
+        <div class="pv-pr" id="em-presets" role="group" aria-label="Karakter Medi"></div>
+      </div>
+
+      <input type="hidden" id="edit-user" value="">
+
+      <div class="em-sec">
+        <div class="em-tag"><span>// BIO</span><span>MAKS 200</span></div>
+        <textarea id="edit-bio" maxlength="200" placeholder="Ceritakan sedikit tentang dirimu..."></textarea>
+        <div class="em-cnt"><span id="em-bio-n">0</span>/200</div>
+      </div>
+
+      <div class="em-two">
+        <div class="em-sec">
+          <div class="em-tag"><span>// LOCATION</span><span>MAKS 40</span></div>
+          <input type="text" id="edit-location" maxlength="40" placeholder="Kota / daerah (opsional)">
+        </div>
+        <div class="em-sec">
+          <div class="em-tag"><span>// USERNAME</span><span>LOCKED</span></div>
+          <input type="text" id="em-username-ro" disabled>
+          <div class="em-note">Ganti di <a href="/settings.html">Settings</a></div>
+        </div>
+      </div>
+
+      <details class="em-pw">
+        <summary>// GANTI PASSWORD (opsional)</summary>
+        <div class="in">
+          <input type="password" id="edit-old-password" placeholder="Password lama" autocomplete="current-password">
+          <input type="password" id="edit-new-password" placeholder="Password baru (min. 8 karakter)" autocomplete="new-password">
+          <input type="password" id="edit-confirm-password" placeholder="Konfirmasi password baru" autocomplete="new-password">
+        </div>
+      </details>
+    </div>
+
+    <div class="em-foot">
+      <button type="button" class="btn em-out" onclick="mediLogoutConfirm()" title="Log out dari akun">[ ⏻ LOG OUT ]</button>
+      <span class="em-sp"></span>
+      <button type="button" class="btn sec" onclick="hideModal()">[ CANCEL ]</button>
+      <button type="button" class="btn" id="em-commit" onclick="saveProfile()">[ COMMIT ]</button>
+    </div>
+    <div class="em-more">
+      <button type="button" onclick="mediGenerateRecoveryCodes()">RECOVERY CODES</button>
+    </div>
+  </div>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const viewedUser = params.get('user') || "GUEST"; // Profil siapa yang lagi dilihat
+    const myAccount = localStorage.getItem('loggedInUser'); // KTP kita dari browser
+
+    let cropper; // WAJIB ADA untuk alat crop foto
+
+    document.getElementById('username-display').innerText = viewedUser;
+
+    // Pastikan link HOME membawa KTP kita (biar ga error pas ke feed)
+    const homeLink = document.getElementById('home-link');
+    if(homeLink) homeLink.href = '/home.html?user=' + myAccount;
+
+    // LOGIKA PENENTU TOMBOL (status pertemanan datang dari server lewat loadProfile -> applyRelationship)
+    const isOwnProfile = Boolean(myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase());
+    if (isOwnProfile) {
+        document.getElementById('btn-edit').style.display = 'inline-block';
+        document.getElementById('btn-settings').style.display = 'block';
+        document.getElementById('btn-add-friend').style.display = 'none';
+        document.getElementById('btn-dm').style.display = 'none';
+    } else {
+        document.getElementById('btn-edit').style.display = 'none';
+        document.getElementById('btn-dm').style.display = 'inline-block';
+        if (window.ProfileActions) ProfileActions.init({ user: viewedUser, me: myAccount, report: function () { return window.reportThisAccount(); }, onBlocked: function () { location.href = '/home.html?user=' + encodeURIComponent(myAccount); } });
+    }
+    window.reportThisAccount = function () {
+        return window.mediReport({ title: 'LAPOR AKUN', text: 'Kenapa kamu melaporkan @' + viewedUser + '?', url: '/api/users/' + encodeURIComponent(viewedUser) + '/report' });
+    };
+
+    function applyRelationship(rel) {
+        const btn = document.getElementById('btn-add-friend');
+        if (isOwnProfile || !btn) return;
+        window.currentRelationship = rel;
+        btn.style.display = 'inline-block';
+        btn.disabled = false;
+        // ikon SVG hitam-putih (tanpa emoji); konstanta, bukan input pengguna
+        const IC = {
+            plus: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M12 5v14M5 12h14"/></svg>',
+            check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+            wait: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M6 3h12M6 21h12M7 3c0 6 10 6 10 18M17 3c0 6-10 6-10 18"/></svg>'
+        };
+        // Semua status berbingkai HITAM tegas. Aksi utama (IKUTI) = putih; status (TEMAN / MENUNGGU) = gelap.
+        const set = (icon, label, primary, handler, title) => {
+            btn.innerHTML = '<span class="fbtn-in">' + IC[icon] + '<span>' + label + '</span></span>';
+            btn.title = title || '';
+            btn.classList.toggle('fbtn-primary', primary);
+            btn.style.cursor = handler ? 'pointer' : 'default';
+            btn.onclick = handler;
+        };
+        if (rel === 'friends')        set('check', 'UNFOLLOW', false, removeFriend, 'Berhenti berteman');
+        else if (rel === 'requested') set('wait', 'MENUNGGU', false, cancelRequest, 'Klik lagi untuk membatalkan permintaan');
+        else if (rel === 'incoming')  set('plus', 'IKUTI BALIK', true, addFriend);
+        else                          set('plus', 'IKUTI', true, addFriend);
+    }
+
+    // Tampilan akun private yang belum berteman (render-nya di profile-v2.js)
+    function applyLockedState(locked) {
+        window.profileLocked = locked;
+        if (window.ProfileV2) ProfileV2.setLocked(locked);
+    }
+
+   async function loadProfile() {
+    if(viewedUser === "GUEST") return;
+
+    // Set mood owner flag
+    window.isMoodOwner = (myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase());
+
+    // Avatar click → stories (mood is handled by badge click)
+    const avatarEl = document.getElementById('profile-pic');
+    if (avatarEl) {
+        avatarEl.onclick = function(e) {
+            viewMyStories();
+        };
+    }
+    // Show mood badge cursor only if owner
+    const badge = document.getElementById('mood-label-badge');
+    if (badge) {
+        badge.style.cursor = window.isMoodOwner ? 'pointer' : 'default';
+    }
+
+    try {
+        const response = await fetch(`/api/profile/${viewedUser}`);
+        const data = await response.json();
+        if (response.ok) {
+            document.getElementById('friends-count-num').innerText = data.friendsCount || 0;
+            document.getElementById('posts-count').innerText = data.postsCount || 0;
+            if (window.ProfileV2) ProfileV2.applyData(data);
+
+            window.viewedProfilePic = data.profilePic || '';
+            if (data.username) document.getElementById('profile-pic').setAttribute('data-fr', data.username);
+            if (data.profilePic) {
+                document.getElementById('profile-pic').style.backgroundImage = `url('${data.profilePic}')`;
+                document.getElementById('profile-pic').style.backgroundSize = "cover";
+                document.getElementById('profile-pic').style.backgroundPosition = "center";
+            }
+
+            // Load mood dari profile response
+            if (data.mood !== undefined) {
+                window.selectedMoodKey = data.mood || '';
+                applyMoodLabel(data.mood || '');
+            }
+
+            // ← TAMBAH INI
+            let statusText = MediIcon.dot(false) + 'STATUS_DISEMBUNYIKAN';
+            if (data.lastOnline) {
+                const diffMins = Math.floor((Date.now() - new Date(data.lastOnline)) / 60000);
+                if (diffMins < 2)        statusText = MediIcon.dot(true) + 'ONLINE';
+                else if (diffMins < 60)  statusText = `${MediIcon.dot(false)}OFF ${diffMins}M_AGO`;
+                else if (diffMins < 1440) statusText = `${MediIcon.dot(false)}OFF ${Math.floor(diffMins/60)}H_AGO`;
+                else                     statusText = `${MediIcon.dot(false)}OFF ${Math.floor(diffMins/1440)}D_AGO`;
+            }
+            document.getElementById('user-status-label').innerHTML = statusText;
+
+            applyRelationship(data.relationship);
+            applyLockedState(data.canViewContent === false);
+        }
+    } catch (err) { console.log(err); }
+}
+// dipakai addFriend / removeFriend / loadProfile().then(...)
+function loadUserPosts() { if (window.ProfileV2) return ProfileV2.reload(); }
+function toggleFriendlist() { if (window.ProfileV2) ProfileV2.showTab('friends'); }
+
+    // IKUTI / IKUTI BALIK (kalau dia sudah mengikutimu, otomatis jadi teman)
+    async function addFriend() {
+        if (!myAccount || myAccount === "null") return alert("Akses Ditolak: Silakan login terlebih dahulu!");
+        try {
+            const res = await fetch('/api/users/add-friend', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ friendUsername: viewedUser })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                MediToast.success(data.relationship === 'friends' ? 'Kamu sekarang berteman dengan @' + viewedUser + '!' : 'Permintaan pertemanan ke @' + viewedUser + ' terkirim.', { title: data.relationship === 'friends' ? 'TERHUBUNG' : 'TERKIRIM' });
+                await loadProfile();   // status tombol + isi profil (kalau jadi teman, akun private terbuka)
+                if (!window.profileLocked) loadUserPosts();
+            } else {
+                MediToast.error(data.error || 'Coba lagi.', { title: 'GAGAL' });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    // tekan MENUNGGU sekali lagi = batalkan permintaan
+    async function cancelRequest() {
+        const btn = document.getElementById('btn-add-friend');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('/api/friend/cancel', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ friendUsername: viewedUser })
+            });
+            if (res.ok) MediToast.info('Permintaan ke @' + viewedUser + ' dibatalkan.', { title: 'DIBATALKAN' });
+            else MediToast.error('Tidak bisa membatalkan, coba lagi.');
+            await loadProfile();
+        } catch (err) { console.error(err); MediToast.error('Koneksi bermasalah.'); await loadProfile(); }
+    }
+
+    async function removeFriend() {
+        if (!(await window.mediConfirm({ title: 'UNFOLLOW', text: 'Berhenti berteman dengan @' + viewedUser + '?', ok: 'UNFOLLOW' }))) return;
+        try {
+            const res = await fetch('/api/friend/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ friendUsername: viewedUser })
+            });
+            if (res.ok) { MediToast.info('Kamu tidak lagi berteman dengan @' + viewedUser + '.', { title: 'TERPUTUS' }); await loadProfile(); loadUserPosts(); }
+        } catch (err) { console.error(err); }
+    }
+
+    // Ping lastOnline tiap 30 detik
+async function pingOnline() {
+    if (!myAccount || myAccount === 'null') return;
+    await fetch('/api/users/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: myAccount })
+    });
+}
+pingOnline();
+setInterval(pingOnline, 30000);
+
+
+</script>
+<!-- TARUH INI SEBELUM 
+
+
+<!-- ================================================= -->
+<!-- MOOD PICKER MODAL -->
+<!-- ================================================= -->
+<div id="mood-picker-modal">
+    <div class="mood-picker-box">
+        <div class="mood-picker-header">
+            <span>[ SET_MOOD_ ]</span>
+            <span style="cursor:pointer; font-size:.8rem;" onclick="closeMoodPicker()">✕</span>
+        </div>
+        <div class="mood-grid" id="mood-grid"></div>
+        <div class="mood-custom-row">
+            <input type="text" class="mood-custom-input" id="mood-custom-input" maxlength="30" placeholder="CUSTOM MOOD..." oninput="onCustomMoodType()">
+        </div>
+        <div class="mood-action-row">
+            <button class="mood-save-btn" onclick="saveMood()">[ SAVE_MOOD ]</button>
+            <button class="mood-clear-btn" onclick="clearMood()">CLEAR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ================================================
+// MOOD SYSTEM
+// ================================================
+
+const MOOD_PRESETS = [
+    { key: 'wired',     label: 'WIRED',     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-lightning-charge" viewBox="0 0 16 16"><path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09zM4.157 8.5H7a.5.5 0 0 1 .478.647L6.11 13.59l5.732-6.09H9a.5.5 0 0 1-.478-.647L9.89 2.41z"/></svg>' },
+    { key: 'doomer',    label: 'DOOMER',    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-emoji-frown" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M4.285 12.433a.5.5 0 0 0 .683-.183A3.5 3.5 0 0 1 8 10.5c1.295 0 2.426.703 3.032 1.75a.5.5 0 0 0 .866-.5A4.5 4.5 0 0 0 8 9.5a4.5 4.5 0 0 0-3.898 2.25.5.5 0 0 0 .183.683M7 6.5C7 7.328 6.552 8 6 8s-1-.672-1-1.5S5.448 5 6 5s1 .672 1 1.5m4 0c0 .828-.448 1.5-1 1.5s-1-.672-1-1.5S9.448 5 10 5s1 .672 1 1.5"/></svg>' },
+    { key: 'fired',     label: 'FIRED UP',  svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-fire" viewBox="0 0 16 16"><path d="M8 16c3.314 0 6-2 6-5.5 0-1.5-.5-4-2.5-6 .25 1.5-1.25 2-1.25 2C11 4 9 .5 6 0c.357 2 .5 4-2 6-1.25 1-2 2.729-2 4.5C2 14 4.686 16 8 16m0-1c-1.657 0-3-1-3-2.75 0-.75.25-2 1.25-3C6.125 10 7 10.5 7 10.5c-.375-1.25.5-3.25 2-3.5-.179 1-.25 2 1 3 .625.5 1 1.364 1 2.25C11 14 9.657 15 8 15"/></svg>' },
+    { key: 'sleepy',    label: 'SLEEPY',    svg: '<svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 17v2M12 5.5V10m-6 7v2m15-2v-4c0-1.6569-1.3431-3-3-3H6c-1.65685 0-3 1.3431-3 3v4h18Zm-2-7V8c0-1.65685-1.3431-3-3-3H8C6.34315 5 5 6.34315 5 8v2h14Z"/></svg>' },
+    { key: 'ghost',     label: 'GHOST',     svg: '<svg xmlns="http://w3.org" width="100" height="100" viewBox="0 0 100 100"><path d="M50,15 C25,15 15,30 15,55 C15,75 30,85 45,85 L42,95 L55,88 L58,88 C70,88 85,78 85,55 C85,30 75,15 50,15 Z" fill="#ffffff" stroke="#000000" stroke-width="6"/><circle cx="38" cy="50" r="5" fill="#000000"/><circle cx="62" cy="50" r="5" fill="#000000"/><path d="M46 60 Q 50 68 54 60" stroke="#000000" stroke-width="4" fill="none" stroke-linecap="round"/></svg>' },
+    { key: 'lowbatt',   label: 'LOWBATT',   svg: '<svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M7 13v-2h7v2H7Z"/><path fill-rule="evenodd" d="M2 8a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8Zm4 1a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1H6Z" clip-rule="evenodd"/><path d="M22 14v-4a1 1 0 0 0-1-1h-1v6h1a1 1 0 0 0 1-1Z"/></svg>' },
+    { key: 'overload',  label: 'OVERLOAD',  svg: '<svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M12 17a2 2 0 0 1 2 2h-4a2 2 0 0 1 2-2Z"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.815 9H16.5a2 2 0 1 0-1.03-3.707A1.87 1.87 0 0 0 15.5 5 1.992 1.992 0 0 0 12 3.69 1.992 1.992 0 0 0 8.5 5c.002.098.012.196.03.293A2 2 0 1 0 7.5 9h3.388m2.927-.985v3.604M10.228 9v2.574M15 16h.01M9 16h.01m11.962-4.426a1.805 1.805 0 0 1-1.74 1.326 1.893 1.893 0 0 1-1.811-1.326 1.9 1.9 0 0 1-3.621 0 1.8 1.8 0 0 1-1.749 1.326 1.98 1.98 0 0 1-1.87-1.326A1.763 1.763 0 0 1 8.46 12.9a2.035 2.035 0 0 1-1.905-1.326A1.9 1.9 0 0 1 4.74 12.9 1.805 1.805 0 0 1 3 11.574V12a9 9 0 0 0 18 0l-.028-.426Z"/></svg>' },
+    { key: 'glowing',   label: 'GLOWING',   svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-stars" viewBox="0 0 16 16"><path d="M7.657 6.247c.11-.33.576-.33.686 0l.645 1.937a2.89 2.89 0 0 0 1.829 1.828l1.936.645c.33.11.33.576 0 .686l-1.937.645a2.89 2.89 0 0 0-1.828 1.829l-.645 1.936a.361.361 0 0 1-.686 0l-.645-1.937a2.89 2.89 0 0 0-1.828-1.828l-1.937-.645a.361.361 0 0 1 0-.686l1.937-.645a2.89 2.89 0 0 0 1.828-1.828zM3.794 1.148a.217.217 0 0 1 .412 0l.387 1.162c.173.518.579.924 1.097 1.097l1.162.387a.217.217 0 0 1 0 .412l-1.162.387A1.73 1.73 0 0 0 4.593 5.69l-.387 1.162a.217.217 0 0 1-.412 0L3.407 5.69A1.73 1.73 0 0 0 2.31 4.593l-1.162-.387a.217.217 0 0 1 0-.412l1.162-.387A1.73 1.73 0 0 0 3.407 2.31zM10.863.099a.145.145 0 0 1 .274 0l.258.774c.115.346.386.617.732.732l.774.258a.145.145 0 0 1 0 .274l-.774.258a1.16 1.16 0 0 0-.732.732l-.258.774a.145.145 0 0 1-.274 0l-.258-.774a1.16 1.16 0 0 0-.732-.732L9.1 2.137a.145.145 0 0 1 0-.274l.774-.258c.346-.115.617-.386.732-.732z"/></svg>' },
+    { key: 'neutral',    label: 'NEUTRAL',  svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-emoji-neutral" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="M4 10.5a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 0-1h-7a.5.5 0 0 0-.5.5m3-4C7 5.672 6.552 5 6 5s-1 .672-1 1.5S5.448 8 6 8s1-.672 1-1.5m4 0c0-.828-.448-1.5-1-1.5s-1 .672-1 1.5S9.448 8 10 8s1-.672 1-1.5"/></svg>' },
+    { key: 'zoned',     label: 'ZONED IN',  svg: '<svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 5a7 7 0 0 0-7 7v1.17c.313-.11.65-.17 1-.17h2a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6a3 3 0 0 1-3-3v-6a9 9 0 0 1 18 0v6a3 3 0 0 1-3 3h-2a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h2c.35 0 .687.06 1 .17V12a7 7 0 0 0-7-7Z" clip-rule="evenodd"/></svg>' },
+    { key: 'nightowl',  label: 'NIGHT OWL', svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-moon" viewBox="0 0 16 16"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278M4.858 1.311A7.27 7.27 0 0 0 1.025 7.71c0 4.02 3.279 7.276 7.319 7.276a7.32 7.32 0 0 0 5.205-2.162q-.506.063-1.029.063c-4.61 0-8.343-3.714-8.343-8.29 0-1.167.242-2.278.681-3.286"/></svg>' },
+    { key: 'slow',   label: 'SLOW',         svg: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-bell-slash" viewBox="0 0 16 16"><path d="M5.164 14H15c-.299-.199-.557-.553-.78-1-.9-1.8-1.22-5.12-1.22-6q0-.396-.06-.776l-.938.938c.02.708.157 2.154.457 3.58.161.767.377 1.566.663 2.258H6.164zm5.581-9.91a4 4 0 0 0-1.948-1.01L8 2.917l-.797.161A4 4 0 0 0 4 7c0 .628-.134 2.197-.459 3.742q-.075.358-.166.718l-1.653 1.653q.03-.055.059-.113C2.679 11.2 3 7.88 3 7c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0c.942.19 1.788.645 2.457 1.284zM10 15a2 2 0 1 1-4 0zm-9.375.625a.53.53 0 0 0 .75.75l14.75-14.75a.53.53 0 0 0-.75-.75z"/></svg>' },
+];
+
+window.selectedMoodKey = window.selectedMoodKey || '';
+
+function openMoodPicker() {
+    if (!window.isMoodOwner) { console.log('[MOOD] blocked - not owner'); return; }
+    // Build grid
+    const grid = document.getElementById('mood-grid');
+    grid.innerHTML = MOOD_PRESETS.map(m => `
+        <button class="mood-btn ${window.selectedMoodKey === m.key ? 'active' : ''}" 
+            onclick="selectPresetMood('${mediJs(m.key)}')" 
+            id="mood-btn-${mediEscape(m.key)}">
+            ${m.svg}
+            <span>${mediEscape(m.label)}</span>
+        </button>
+    `).join('');
+    // Set custom input if mood is custom
+    const customInput = document.getElementById('mood-custom-input');
+    const isPreset = MOOD_PRESETS.some(m => m.key === window.selectedMoodKey);
+    customInput.value = (!isPreset && window.selectedMoodKey) ? window.selectedMoodKey : '';
+    document.getElementById('mood-picker-modal').classList.add('open');
+}
+
+function closeMoodPicker() {
+    document.getElementById('mood-picker-modal').classList.remove('open');
+}
+
+function selectPresetMood(key) {
+    window.selectedMoodKey = (window.selectedMoodKey === key) ? '' : key;
+    document.getElementById('mood-custom-input').value = '';
+    // Re-render active states
+    MOOD_PRESETS.forEach(m => {
+        const btn = document.getElementById('mood-btn-' + m.key);
+        if (btn) btn.classList.toggle('active', m.key === window.selectedMoodKey);
+    });
+}
+
+function onCustomMoodType() {
+    const val = document.getElementById('mood-custom-input').value;
+    if (val) {
+        window.selectedMoodKey = '';
+        MOOD_PRESETS.forEach(m => {
+            const btn = document.getElementById('mood-btn-' + m.key);
+            if (btn) btn.classList.remove('active');
+        });
+    }
+}
+
+async function saveMood() {
+    const customVal = document.getElementById('mood-custom-input').value.trim();
+    const moodToSave = customVal || window.selectedMoodKey;
+    const myAccount = localStorage.getItem('loggedInUser');
+    if (!myAccount) return;
+    try {
+        const res = await fetch('/api/mood', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: myAccount, mood: moodToSave })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            window.selectedMoodKey = moodToSave;
+            applyMoodLabel(moodToSave);
+            closeMoodPicker();
+        } else {
+            alert(data.error || 'Gagal save mood!');
+        }
+    } catch(e) { alert('Gagal koneksi!'); }
+}
+
+async function clearMood() {
+    const myAccount = localStorage.getItem('loggedInUser');
+    if (!myAccount) return;
+    await fetch('/api/mood', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: myAccount, mood: '' })
+    });
+    window.selectedMoodKey = '';
+    document.getElementById('mood-custom-input').value = '';
+    MOOD_PRESETS.forEach(m => {
+        const btn = document.getElementById('mood-btn-' + m.key);
+        if (btn) btn.classList.remove('active');
+    });
+    applyMoodLabel('');
+    closeMoodPicker();
+}
+
+function applyMoodLabel(moodKey) {
+    const badge = document.getElementById('mood-label-badge');
+    if (!badge) return;
+    const preset = MOOD_PRESETS.find(m => m.key === moodKey);
+    if (preset) {
+        badge.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;vertical-align:middle;">${preset.svg.replace('width: 24px; height: 24px;','').replace('<svg ','<svg style="width:12px;height:12px;vertical-align:middle;" ')} ${mediEscape(preset.label)}</span>`;
+    } else if (moodKey) {
+        badge.textContent = moodKey.toUpperCase().slice(0, 18);
+    } else {
+        badge.textContent = 'IDENTITY';
+    }
+}
+
+function handleAvatarClick(e) {
+    if (e) e.stopPropagation();
+    console.log('[MOOD] isMoodOwner:', window.isMoodOwner);
+    if (window.isMoodOwner) {
+        openMoodPicker();
+    } else {
+    }
+}
+
+// Close on backdrop click
+document.getElementById('mood-picker-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeMoodPicker();
+});
+</script>
+
+<script src="/notif-client.js"></script>
+<script src="/mobile-nav.js"></script>
+</body> -->
+ 
+
+
+
+<style>/* ================================================= *//* STORY SYSTEM — Y2K BRUTAL BNW *//* ================================================= *//* ================================================= *//* UPLOAD MODAL *//* ================================================= *//* chrome lines *//* system text *//* ================================================= *//* HEADER *//* ================================================= *//* close *//* ================================================= *//* PREVIEW *//* ================================================= *//* ================================================= *//* CAPTION OVERLAY *//* ================================================= *//* ================================================= *//* FILE INPUT *//* ================================================= *//* ================================================= *//* INPUT *//* ================================================= *//* ================================================= *//* SELECT *//* ================================================= *//* ================================================= *//* POST BTN *//* ================================================= *//* ================================================= *//* STORY VIEWER *//* ================================================= *//* image *//* ================================================= *//* PROFILE PIC FIX *//* ================================================= *//* chrome shine *//* ================================================= *//* USERNAME *//* ================================================= *//* ================================================= *//* CAPTION *//* ================================================= *//* ================================================= *//* BUTTONS *//* ================================================= *//* ================================================= *//* REPLY INPUT *//* ================================================= *//* ================================================= *//* STATS MODAL *//* ================================================= */
+
+/* MERCURY STORY RING */
+/* ================================================= */
+/* LIQUID MERCURY STORY RING — SQUARE Y2K */
+/* ================================================= */
+
+#story-ring.seen{ opacity:.35; }
+/* garis tipis gelap di tepi luar & dalam cincin (elemen terpisah: mask pada #story-ring akan memotong outline miliknya sendiri) */
+#story-ring-line{ display:none; position:absolute; inset:-6px; pointer-events:none; box-sizing:border-box; border:1px solid rgba(20,20,20,.9); z-index:1; }
+#story-ring-line::after{ content:''; position:absolute; inset:5px; border:1px solid rgba(20,20,20,.9); }
+#story-ring-line.seen{ opacity:.45; }
+#story-ring{
+
+    position:absolute;
+
+    inset:-5px;
+
+    pointer-events:none;
+
+    overflow:visible;
+
+    padding:7px;
+
+    isolation:isolate;
+
+    /* hollow square */
+
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+
+    -webkit-mask-composite:xor;
+
+    mask-composite:exclude;
+
+    /* garis tipis gelap di tepi luar & dalam cincin */
+    filter:drop-shadow(0 0 5px rgba(255,255,255,.14));
+}
+
+/* main liquid layer */
+
+#story-ring::before{
+
+    content:'';
+
+    position:absolute;
+
+    inset:-140%;
+
+    background:
+
+    /* glossy blobs */
+
+    radial-gradient(
+    circle at 20% 25%,
+    rgba(255,255,255,.95) 0%,
+    rgba(255,255,255,.35) 10%,
+    transparent 22%),
+
+    radial-gradient(
+    circle at 70% 30%,
+    rgba(255,255,255,.55) 0%,
+    transparent 18%),
+
+    radial-gradient(
+    circle at 75% 70%,
+    rgba(255,255,255,.35) 0%,
+    transparent 15%),
+
+    /* mercury liquid texture */
+
+    conic-gradient(
+
+    from 0deg,
+
+    var(--ms-gbg-f5f5f5,#f5f5f5),
+    var(--ms-gbg-d1d1d1,#d1d1d1),
+    var(--ms-gbg-8f8f8f,#8f8f8f),
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-686868,#686868),
+    var(--ms-gbg-d8d8d8,#d8d8d8),
+    var(--ms-gbg-7d7d7d,#7d7d7d),
+    var(--ms-gbg-fafafa,#fafafa),
+    var(--ms-gbg-9a9a9a,#9a9a9a),
+    var(--ms-gbg-ececec,#ececec),
+    var(--ms-gbg-6b6b6b,#6b6b6b),
+    var(--ms-surface,#ffffff),
+    var(--ms-gbg-b8b8b8,#b8b8b8),
+    var(--ms-gbg-f5f5f5,#f5f5f5)
+
+    );
+
+    filter:
+    blur(1px)
+    contrast(1.2);
+
+    opacity:.98;
+
+    animation:
+    mercury-liquid 6s linear infinite;
+}
+
+/* flowing chrome reflection */
+
+#story-ring::after{
+
+    content:'';
+
+    position:absolute;
+
+    inset:0;
+
+    background:
+
+    linear-gradient(
+    130deg,
+    transparent 0%,
+    rgba(255,255,255,.18) 18%,
+    transparent 36%),
+
+    linear-gradient(
+    -130deg,
+    transparent 0%,
+    rgba(255,255,255,.08) 22%,
+    transparent 40%);
+
+    mix-blend-mode:screen;
+
+    opacity:.7;
+
+    animation:
+    mercury-shine 3s ease-in-out infinite;
+}
+
+/* slow liquid movement */
+
+@keyframes mercury-liquid{
+
+    0%{
+
+        transform:
+        rotate(0deg)
+        scale(1.08)
+        translate(0px,0px);
+    }
+
+    25%{
+
+        transform:
+        rotate(90deg)
+        scale(1.12)
+        translate(-1%,1%);
+    }
+
+    50%{
+
+        transform:
+        rotate(180deg)
+        scale(1.09)
+        translate(1%,-1%);
+    }
+
+    75%{
+
+        transform:
+        rotate(270deg)
+        scale(1.13)
+        translate(-1%,-1%);
+    }
+
+    100%{
+
+        transform:
+        rotate(360deg)
+        scale(1.08)
+        translate(0px,0px);
+    }
+}
+
+/* subtle chrome pass */
+
+@keyframes mercury-shine{
+
+    0%{
+
+        transform:translateX(-20%);
+        opacity:.35;
+    }
+
+    50%{
+
+        transform:translateX(10%);
+        opacity:.8;
+    }
+
+    100%{
+
+        transform:translateX(25%);
+        opacity:.35;
+    }
+}
+
+/* mobile */
+
+@media(max-width:900px){
+
+    #story-ring{
+
+        inset:-3px;
+
+        padding:2.5px;
+
+    }
+
+    #story-add-btn{
+
+        width:18px !important;
+        height:18px !important;
+        font-size:13px !important;
+        bottom:4px !important;
+        right:4px !important;
+
+    }
+}
+</style>
+
+
+
+
+
+
+
+<script>
+// ---------- STORY DI PROFIL (viewer-nya di /story.js) ----------
+function storyPic() { return window.viewedProfilePic || ''; }
+
+function viewMyStories() {
+    const isOwn = myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase();
+    MediStories.openUser(viewedUser, storyPic()).then(function (opened) {
+        if (!opened && isOwn) window.location.href = '/create-story.html';
+    });
+}
+function openStoryUpload() { window.location.href = '/create-story.html'; }
+
+async function loadMyStories() {
+    const ring = document.getElementById('story-ring');
+    const addBtn = document.getElementById('story-add-btn');
+    if (myAccount && myAccount.toLowerCase() === viewedUser.toLowerCase()) addBtn.style.display = 'flex';
+    const info = await MediStories.userRing(viewedUser);
+    ring.style.display = info.count > 0 ? 'block' : 'none';
+    ring.classList.toggle('seen', info.count > 0 && !info.hasUnseen);
+    const line = document.getElementById('story-ring-line');
+    if (line) { line.style.display = info.count > 0 ? 'block' : 'none'; line.classList.toggle('seen', info.count > 0 && !info.hasUnseen); }
+}
+window.onMediStoryClosed = loadMyStories;
+document.addEventListener('DOMContentLoaded', loadMyStories);
+</script>
+
+<!-- ================================================= -->
+<!-- CROP MODAL — pop up tersendiri di atas edit-modal -->
+<!-- ================================================= -->
+<div id="crop-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.88); backdrop-filter:blur(6px); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:var(--ms-gbg-ececec,#ececec); border:2px solid var(--ms-line,#111); box-shadow:6px 6px 0 var(--ms-shadow,#111); padding:22px; width:min(480px, 95vw); display:flex; flex-direction:column; gap:14px; clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);">
+        <div style="font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:2px; color:var(--ms-ink,#111); border-bottom:1px dashed var(--ms-gb-999999,#999); padding-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+            <span>[ IMAGE_CROP_INTERFACE ]</span>
+            <span style="font-size:.5rem; color:var(--ms-gt-777777,#777);">// drag to reposition</span>
+        </div>
+        <div id="crop-container" style="width:100%; min-height:300px; border:1px dashed var(--ms-gb-999999,#999); position:relative;">
+            <img id="image-to-crop" src="" style="max-width:100%; display:block;">
+        </div>
+        <div style="display:flex; align-items:center; gap:14px;">
+            <div style="font-family:'Orbitron',sans-serif; font-size:.45rem; color:var(--ms-gt-777777,#777); letter-spacing:1px;">PREVIEW:</div>
+            <div id="crop-preview" style="width:56px; height:56px; border:2px solid var(--ms-line,#111); background:var(--ms-gbg-cccccc,#ccc); background-size:cover; background-position:center; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);"></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:4px;">
+            <button onclick="applyCrop()" style="flex:1; background:#111; color:#fff; border:none; font-family:'Orbitron',sans-serif; font-size:.55rem; padding:12px; letter-spacing:2px; cursor:pointer; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);">[ CROP &amp; APPLY ]</button>
+            <button onclick="cancelCrop()" style="flex:1; background:var(--ms-gbg-f4f4f4,#f4f4f4); color:var(--ms-ink,#111); border:2px solid var(--ms-line,#111); font-family:'Orbitron',sans-serif; font-size:.55rem; padding:12px; letter-spacing:2px; cursor:pointer; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);">[ CANCEL ]</button>
+        </div>
+    </div>
+</div>
+
+<script src="/share-post.js"></script>
+<script src="/story-core.js"></script>
+<script src="/post-composer.js"></script>
+<script src="/post-media.js"></script>
+<script src="/repost-ui.js"></script>
+<script src="/post-menu.js"></script>
+<script src="/comments.js"></script>
+<script src="/post-card.js"></script>
+<script src="/profile-v2.js"></script>
+<script>
+  // semua modul sudah siap -> mulai (urutan: profil dulu, lalu isi tab)
+  window.loadFeed = function () { ProfileV2.reload(); };   // dipanggil composer setelah post terkirim
+  ProfileV2.start({ user: viewedUser, me: myAccount, isOwn: isOwnProfile });
+  loadProfile().then(function () { ProfileV2.afterProfile(); if (window.MediRelations) MediRelations.mountProfile({ user: viewedUser, me: myAccount, isOwn: isOwnProfile }); });
+</script>
+<script>
+document.getElementById('em-frame-pick').addEventListener('click', function () { if (window.MediFrames) MediFrames.openPicker(); });
+</script>
+</body>
+</html>
