@@ -1,9 +1,12 @@
 const mongoose = require('mongoose');
+const { enc, dec, decryptMessage } = require('./lib/dmcrypt');
 
 const messageSchema = new mongoose.Schema({
     from: { type: String, required: true },
     to:   { type: String, required: true },
-    text: { type: String, default: '', maxlength: 2000 },
+    // Terenkripsi di database (lib/dmcrypt.js). Panjang maksimal 2000 karakter dijaga di lib/messaging.js (cleanText),
+    // bukan di sini, karena nilai tersimpan adalah ciphertext yang lebih panjang.
+    text: { type: String, default: '', set: enc, get: dec },
     timestamp: { type: Date, default: Date.now },
     read: { type: Boolean, default: false },
     delivered: { type: Boolean, default: false },
@@ -15,7 +18,7 @@ const messageSchema = new mongoose.Schema({
     replyTo: {
         msgId:    { type: String, default: null },
         from:     { type: String, default: null },
-        text:     { type: String, default: null },
+        text:     { type: String, default: null, set: enc, get: dec },
         imageUrl: { type: String, default: null }
     },
     // Pesan grup: to = 'g:<idGrup>'. readBy = siapa saja yang sudah baca (pengirim otomatis termasuk).
@@ -36,6 +39,10 @@ const messageSchema = new mongoose.Schema({
         username: { type: String, required: true },
         type: { type: String, enum: ['like','love','laugh','sad','angry','fire','skull'], required: true }
     }]
+}, {
+    // res.json(dokumen) / toObject() selalu mengeluarkan teks asli, tidak pernah ciphertext
+    toJSON:   { transform: (doc, ret) => decryptMessage(ret) },
+    toObject: { transform: (doc, ret) => decryptMessage(ret) }
 });
 
 messageSchema.index({ from: 1, to: 1, timestamp: -1 });

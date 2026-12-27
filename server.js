@@ -64,6 +64,11 @@ app.get('/healthz', (req, res) => res.json({ ok: true }));
 mongoose.connect(process.env.MONGO_URI)
     .then(async () => {
         console.log('[SYSTEM] Database Terhubung!');
+        // kunci enkripsi pesan harus siap SEBELUM ada pesan yang ditulis/dibaca (gagal tertutup: tanpa kunci server berhenti)
+        const dm = require('./lib/dmcrypt');
+        const dmInfo = await dm.init({ ServerKey: require('./ServerKey') });
+        console.log(`[DM] Enkripsi pesan aktif (kunci dari ${dmInfo.source === 'env' ? 'MESSAGE_KEY' : 'database'}).`);
+        dm.migrateExisting(require('./Message')).catch((e) => console.error('[DM] migrasi pesan lama gagal (akan dicoba lagi saat restart):', e && e.message));
         await runMigrations();                                   // TTL index Story harus lepas SEBELUM sapuan mulai
         startStorySweeper(require('./Story'), scheduleCleanup);
         if (String(process.env.BACKUP_CLOUDINARY || '').toLowerCase() === 'on') {

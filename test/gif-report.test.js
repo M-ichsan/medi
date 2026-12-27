@@ -78,6 +78,7 @@ fake('Group', { findById: () => lean(null) });
 fake('GifLibrary', GifLibrary);
 fake('lib/privacy', { isBlockedBetween: async () => false, getHiddenAuthors: async () => [] });
 const { sendMessage, MessageError } = require('../lib/messaging');
+test.before(() => require('../lib/dmcrypt').init({ ServerKey: null, env: { MESSAGE_KEY: Buffer.alloc(32, 7).toString('base64') } }));
 
 const io = () => { const out = []; return { out, sockets: { adapter: { rooms: new Map() } }, to(r) { return { emit: (e, p) => out.push({ r, e, p }) }; } }; };
 
