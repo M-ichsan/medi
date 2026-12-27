@@ -1,12 +1,3 @@
----
-title: MEDI
-emoji: 📡
-colorFrom: gray
-colorTo: gray
-sdk: docker
-pinned: false
----
-
 # MEDI
 
 **A modern social networking platform.**
