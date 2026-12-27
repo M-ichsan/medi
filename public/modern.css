@@ -549,3 +549,22 @@ html[data-ui="modern"] .vd-msg a { border: 0 !important; border-radius: 999px !i
 html[data-ui="modern"] .vd-msg a:hover { background: rgba(255, 255, 255, .85) !important; }
 html[data-ui="modern"] .vd-hint { font-family: var(--ms-font-display) !important; letter-spacing: 0 !important; font-size: .7rem !important; }
 html[data-ui="modern"] .vd-shead .br { display: none; }
+
+/* ===== Fase 27: teks bersih ===== */
+/* label pojokan bergaya terminal (muncul lewat ::before/::after) disembunyikan */
+html[data-ui="modern"] .chat-header-panel::before, html[data-ui="modern"] .post-box::after, html[data-ui="modern"] .story-box::after,
+html[data-ui="modern"] .search-container::before, html[data-ui="modern"] #search-results::after, html[data-ui="modern"] .post-header::after,
+html[data-ui="modern"] .search-box::after, html[data-ui="modern"] .custom-upload::after, html[data-ui="modern"] .scan-box::after { content: none !important; display: none !important; }
+/* nomor bagian "001" di Pengaturan */
+html[data-ui="modern"] .mu-tag b { display: none !important; }
+/* label biasa (bukan huruf besar semua) */
+html[data-ui="modern"] .mu-tag, html[data-ui="modern"] .sidebar-title, html[data-ui="modern"] .mx-label, html[data-ui="modern"] .label,
+html[data-ui="modern"] .pv-sys, html[data-ui="modern"] .stats-section-title, html[data-ui="modern"] .dm-list-header-label,
+html[data-ui="modern"] .dm-new-label, html[data-ui="modern"] .messages-channel-label, html[data-ui="modern"] .unsend-title,
+html[data-ui="modern"] .img-preview-label, html[data-ui="modern"] .mu-status, html[data-ui="modern"] .chat-status,
+html[data-ui="modern"] .bbc-head-title, html[data-ui="modern"] .mood-picker-header, html[data-ui="modern"] .em-head,
+html[data-ui="modern"] .search-title, html[data-ui="modern"] .search-chip, html[data-ui="modern"] .pv-about dt {
+    text-transform: none !important; letter-spacing: 0 !important;
+}
+html[data-ui="modern"] .feed-post .action-btn, html[data-ui="modern"] .mp-actions .mp-btn, html[data-ui="modern"] .ms-label,
+html[data-ui="modern"] .upload-text { text-transform: none !important; letter-spacing: .01em !important; }

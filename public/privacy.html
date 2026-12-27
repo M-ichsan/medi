@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Medi">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="/pwa.js"></script>
+<script src="/modern-text.js" defer></script>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/modern.css">
 <meta charset="UTF-8">
@@ -51,7 +52,7 @@
         <h2>3. SIAPA YANG MELIHAT</h2>
         <ul>
             <li>Konten profil dan postingan terlihat sesuai pengaturanmu (publik, atau akun private yang hanya terlihat oleh teman).</li>
-            <li>Pesan chat hanya terlihat oleh pengirim dan penerima (atau anggota grup). <b>Pesan tidak dienkripsi end-to-end</b>: pengelola server secara teknis memiliki akses ke database. Kami hanya membuka pesan jika dilaporkan atau diperlukan untuk menangani penyalahgunaan atau masalah teknis.</li>
+            <li>Pesan chat hanya terlihat oleh pengirim dan penerima (atau anggota grup). <b>Pesan tidak dienkripsi end-to-end</b>. Isi pesan memang <b>disimpan terenkripsi di server (AES-256-GCM)</b>, sehingga salinan database atau backup saja tidak cukup untuk membacanya, tetapi server perlu mendekripsi pesan untuk menampilkannya, jadi pengelola server yang memegang kunci secara teknis masih bisa mengaksesnya. Kami hanya membuka pesan jika dilaporkan atau diperlukan untuk menangani penyalahgunaan atau masalah teknis.</li>
             <li>Admin Medi dapat melihat laporan, cuplikan pesan yang dilaporkan, dan log keamanan.</li>
         </ul>
 

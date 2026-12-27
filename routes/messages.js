@@ -11,6 +11,7 @@ const { requireAuth } = require('../lib/auth');
 const { limiters } = require('../lib/security');
 const { upload } = require('../lib/upload');
 const { sendMessage } = require('../lib/messaging');
+const { decryptMessage } = require('../lib/dmcrypt');
 const { validateIdParams } = require('../lib/params');
 const { roomOf } = require('../lib/groups');
 const { resolveSettings } = require('../lib/settings');
@@ -59,7 +60,7 @@ router.post('/messages/:msgId/report', ...auth, async (req, res) => {
     if (!canSee) return res.status(404).json({ error: 'Pesan tidak ditemukan' });
     const parsed = userReports.parseReport(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    const snapshot = msg.text || (msg.sticker ? '[stiker]' : (msg.media || msg.imageUrl) ? '[gambar/GIF]' : '');
+    const snapshot = decryptMessage(msg).text || (msg.sticker ? '[stiker]' : (msg.media || msg.imageUrl) ? '[gambar/GIF]' : '');
     const r = await userReports.fileReport(UserReport, { target: msg.from, reporter: me, kind: 'message', ref: String(msg._id), snapshot, ...parsed.value });
     if (!r.ok) return res.status(r.reason === 'limit' ? 429 : 500).json({ error: r.reason === 'limit' ? 'Terlalu banyak laporan hari ini. Coba lagi besok.' : 'Gagal mengirim laporan.' });
     res.json({ success: true });
@@ -80,16 +81,27 @@ router.delete('/messages/:msgId', ...auth, async (req, res) => {
     res.json({ success: true });
 });
 
+const SEARCH_SCAN = 1500;      // jumlah pesan terbaru yang dipindai per pencarian
+function matchMessages(rows, q, limit = 30) {
+    const needle = q.trim().toLowerCase();
+    const out = [];
+    for (const r of rows) {
+        decryptMessage(r);
+        if (r.system || typeof r.text !== 'string' || !r.text.toLowerCase().includes(needle)) continue;
+        out.push(r);
+        if (out.length >= limit) break;
+    }
+    return out;
+}
+
 router.get('/messages/search/:userA/:userB', ...auth, async (req, res) => {
     const other = otherParty(req, res);
     if (!other) return;
     const q = req.query.q;
     if (typeof q !== 'string' || !q.trim() || q.length > 50) return res.json([]);
-    const msgs = await Message.find({
-        ...pairFilter(req.user.username, other),
-        text: { $regex: v.escapeRegex(q.trim()), $options: 'i' }
-    }).sort({ timestamp: -1 }).limit(30);
-    res.json(msgs);
+    // Teks tersimpan terenkripsi, jadi tidak bisa dicari lewat regex di database: ambil riwayat terbaru lalu cocokkan di server.
+    const rows = await Message.find(pairFilter(req.user.username, other)).sort({ timestamp: -1 }).limit(SEARCH_SCAN).lean();
+    res.json(matchMessages(rows, q));
 });
 
 // Kirim gambar di DM
@@ -140,7 +152,7 @@ router.get('/conversations/:username', ...auth, async (req, res) => {
     const dms = rows.map((r) => {
         const u = info.get(r._id);
         const hideOnline = u && resolveSettings(u.settings).showOnline === false;
-        return { with: r._id, lastMessage: r.lastMessage, profilePic: avatarOf(u && u.profilePic), lastOnline: hideOnline ? null : ((u && u.lastOnline) || null) };
+        return { with: r._id, lastMessage: decryptMessage(r.lastMessage), profilePic: avatarOf(u && u.profilePic), lastOnline: hideOnline ? null : ((u && u.lastOnline) || null) };
     });
 
     // grup yang kuikuti: pesan terakhir (sejak aku bergabung) + jumlah belum dibaca
@@ -178,3 +190,4 @@ router.delete('/conversations/:userA/:userB', ...auth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.matchMessages = matchMessages;

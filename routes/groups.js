@@ -4,6 +4,7 @@ const { avatarOf } = require('../lib/avatar');
 
 const User = require('../User');
 const Group = require('../Group');
+const { decryptMessage } = require('../lib/dmcrypt');
 const Message = require('../Message');
 
 const v = require('../lib/validate');
@@ -255,11 +256,12 @@ router.get('/groups/:groupId/search', ...auth, async (req, res) => {
     if (!group) return;
     const q = req.query.q;
     if (typeof q !== 'string' || !q.trim() || q.length > 50) return res.json([]);
-    const msgs = await Message.find({
-        group: String(group._id), timestamp: { $gte: memberOf(group, me).joinedAt }, deletedFor: { $ne: me }, system: { $ne: true },
-        text: { $regex: v.escapeRegex(q.trim()), $options: 'i' }
-    }).sort({ timestamp: -1 }).limit(30);
-    res.json(msgs);
+    // teks terenkripsi di database: pindai pesan terbaru lalu cocokkan di server
+    const rows = await Message.find({
+        group: String(group._id), timestamp: { $gte: memberOf(group, me).joinedAt }, deletedFor: { $ne: me }, system: { $ne: true }
+    }).sort({ timestamp: -1 }).limit(1500).lean();
+    const needle = q.trim().toLowerCase();
+    res.json(rows.map(decryptMessage).filter((m) => typeof m.text === 'string' && m.text.toLowerCase().includes(needle)).slice(0, 30));
 });
 
 // "Hapus semua pesan" di grup = hanya untuk akunmu

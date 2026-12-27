@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Medi">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="/pwa.js"></script>
+<script src="/modern-text.js" defer></script>
 <link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="/modern.css">
 <link rel="stylesheet" href="/avatar-frame.css">
@@ -2149,7 +2150,7 @@ body::before{
 
                 <!-- Messages area -->
                 <div class="messages-outer">
-                    <div class="messages-channel-label" id="channel-label">[ SECURE_CHANNEL ] — END_TO_END</div>
+                    <div class="messages-channel-label" id="channel-label">[ SECURE_CHANNEL ] — TERENKRIPSI</div>
                     <!-- Search bar -->
                     <div id="msg-search-bar">
                         <input type="text" id="msg-search-input" placeholder="Cari pesan..." oninput="searchMessages(this.value)">
@@ -3304,7 +3305,7 @@ function selectChat(user) {
 
     // Load chat
     curGroup = null;
-    $id('channel-label').textContent = isGroupId(user) ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — END_TO_END';
+    $id('channel-label').textContent = isGroupId(user) ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — TERENKRIPSI';
     loadTargetProfile();
     loadHistory();
 }
@@ -3358,7 +3359,7 @@ async function loadTargetProfile() {
     avatarTop.innerHTML = grp ? MediIcon.svg('users') : '';
     document.getElementById('target-prefix').textContent = grp ? '' : '@';
     document.getElementById('chat-header-left').classList.add('clickable');
-    document.getElementById('channel-label').textContent = grp ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — END_TO_END';
+    document.getElementById('channel-label').textContent = grp ? '[ GROUP_CHANNEL ] — SEMUA ANGGOTA' : '[ SECURE_CHANNEL ] — TERENKRIPSI';
     if (grp) {
         avatarTop.style.backgroundImage = '';
         document.getElementById('target-name').innerText = (convCache[targetUser] && convCache[targetUser].group && convCache[targetUser].group.name) || '...';
